@@ -193,7 +193,7 @@ public class VictoryScreen extends Screen {
         int timerBoxY = itemBoxY;
         int timerX = timerBoxX+timerBoxPaddingX;
         int timerY = timerBoxY+timerBoxPaddingTop;
-        int timerBoxWidth = timerTextWidth + timerBoxPaddingX * 2;
+        int timerBoxWidth = 82;
         int timerBoxHeight = 16 + timerBoxPaddingTop + timerBoxPaddingBottom;
         int modifierLabelY = panelY + 126;
         //guiGraphics.drawString(font, Component.translatable("scavenger.victory.item_label"), itemLabelX, itemLabelY, 0xff9fdce7, false);
@@ -217,7 +217,12 @@ public class VictoryScreen extends Screen {
 
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(timerX, timerY);
-        ScavengerClient.renderTimerText(guiGraphics, font, totalSeconds, 0, 0, true, new ShatterColor(0xffffe6c8));
+        if (timerTextWidth > timerBoxWidth) {
+            float factor = (float) timerBoxWidth / timerTextWidth;
+            guiGraphics.pose().translate(0, (1 - factor) * 9);
+            guiGraphics.pose().scale(factor);
+        }
+        ScavengerClient.renderTimerText(guiGraphics, font, totalSeconds, 0, 0, true, new ShatterColor(0xffffe6c8), false);
         guiGraphics.pose().popMatrix();
 
 

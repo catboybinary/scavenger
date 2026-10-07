@@ -377,13 +377,11 @@ public final class ScavengerClient {
         guiGraphics.pose().popMatrix();
     }
 
-    public static void renderTimerText(GuiGraphicsExtractor guiGraphics, Font font, double totalSeconds, int x, int y, boolean showMs, ShatterColor color) {
+    public static void renderTimerText(GuiGraphicsExtractor guiGraphics, Font font, double totalSeconds, int x, int y, boolean showMs, ShatterColor color, boolean showShadow) {
         int hours = (int)(totalSeconds / 3600);
         int minutes = (int)((totalSeconds % 3600) / 60);
         int seconds = (int)(totalSeconds % 60);
         int millis = (int)((totalSeconds - Math.floor(totalSeconds)) * 100);
-
-        ShatterColor shadow = color.multiply(0.25f, 0.25f, 0.25f, 1f);
 
         String time = String.format("%d:%02d:%02d", hours, minutes, seconds);
         String ms = showMs ? String.format(".%02d", millis) : "";
@@ -395,14 +393,21 @@ public final class ScavengerClient {
 
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().scale(2, 2);
-        guiGraphics.pose().translate(0.5f, 0.5f);
-        guiGraphics.text(font, time, 0, 0, shadow.getARGB(), false);
-        guiGraphics.pose().translate(-0.5f, -0.5f);
+        if (showShadow) {
+            ShatterColor shadow = color.multiply(0.25f, 0.25f, 0.25f, 1f);
+            guiGraphics.pose().translate(0.5f, 0.5f);
+            guiGraphics.text(font, time, 0, 0, shadow.getARGB(), false);
+            guiGraphics.pose().translate(-0.5f, -0.5f);
+        }
         guiGraphics.text(font, time, 0, 0, color.getARGB(), false);
         guiGraphics.pose().popMatrix();
 
-        guiGraphics.text(font, ms, noMillisWidth, 8, color.getARGB(), true);
+        guiGraphics.text(font, ms, noMillisWidth, 8, color.getARGB(), showShadow);
 
         guiGraphics.pose().popMatrix();
+    }
+
+    public static void renderTimerText(GuiGraphicsExtractor guiGraphics, Font font, double totalSeconds, int x, int y, boolean showMs, ShatterColor color) {
+        renderTimerText(guiGraphics, font, totalSeconds, x, y, showMs, color, true);
     }
 }
