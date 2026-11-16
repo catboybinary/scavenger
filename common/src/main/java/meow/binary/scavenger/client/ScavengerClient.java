@@ -5,6 +5,7 @@ import it.hurts.shatterbyte.shatterlib.util.RenderUtils;
 import it.hurts.shatterbyte.shatterlib.util.ShatterColor;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.client.screen.VictoryScreen;
+import meow.binary.scavenger.data.modifier.ModifierState;
 import meow.binary.scavenger.mixin.ToastInstanceAccessor;
 import meow.binary.scavenger.mixin.ToastManagerAccessor;
 import meow.binary.scavenger.network.SyncRunRecordPacket;
@@ -84,12 +85,14 @@ public final class ScavengerClient {
 
     public static boolean enforceClientModifiers(Level level) {
         if (ClientScavengerData.isEmpty()) {
+            ModifierState.setSingularityActive(false);
             restoreTouristLanguage();
             touristLanguageApplied = false;
             clearNoirPostEffect();
             return false;
         }
 
+        ModifierState.setSingularityActive(ClientScavengerData.is(Modifiers.SINGULARITY));
         enforceNoirPostEffect();
         enforceTouristLanguage();
 
@@ -196,6 +199,7 @@ public final class ScavengerClient {
     public static void onClientDisconnect() {
         pendingTouristLanguageRestore = previousTouristLanguage != null;
         touristLanguageApplied = false;
+        ModifierState.setSingularityActive(false);
         clearNoirPostEffect();
         ClientScavengerData.clear();
     }

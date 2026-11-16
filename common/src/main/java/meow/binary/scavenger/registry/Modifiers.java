@@ -5,6 +5,8 @@ import meow.binary.scavenger.client.ClientScavengerData;
 import meow.binary.scavenger.data.ScavengerSavedData;
 import meow.binary.scavenger.data.modifier.ScavengerModifier;
 import meow.binary.scavenger.mixin.ServerLevelAccessor;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -12,17 +14,57 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Prediction;
 import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.clock.WorldClocks;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.gamerules.GameRules;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
 import java.util.Set;
+import java.util.UUID;
+import java.util.WeakHashMap;
 
 import static meow.binary.scavenger.registry.ScavengerRegistries.register;
 
 public class Modifiers {
+    private static final long CURSE_INTERVAL_TICKS = 30L * 20L;
+
+    private static final List<Holder<MobEffect>> ALCHEMIST_EFFECTS = List.of(
+            MobEffects.SLOWNESS,
+            MobEffects.MINING_FATIGUE,
+            MobEffects.BLINDNESS,
+            MobEffects.HUNGER,
+            MobEffects.WEAKNESS,
+            MobEffects.POISON,
+            MobEffects.WITHER,
+            MobEffects.LEVITATION,
+            MobEffects.BAD_OMEN,
+            MobEffects.DARKNESS,
+            MobEffects.INFESTED
+    );
+
+    private static final List<Holder<MobEffect>> CURSE_EFFECTS = List.of(
+            MobEffects.SLOWNESS,
+            MobEffects.MINING_FATIGUE,
+            MobEffects.BLINDNESS,
+            MobEffects.HUNGER,
+            MobEffects.WEAKNESS,
+            MobEffects.POISON,
+            MobEffects.WITHER,
+            MobEffects.LEVITATION,
+            MobEffects.BAD_OMEN,
+            MobEffects.DARKNESS,
+            MobEffects.INFESTED
+    );
+
     public static final ScavengerModifier NONE = register(
             Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "none"),
             new ScavengerModifier(null, null)
@@ -216,6 +258,65 @@ public class Modifiers {
             Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "finalist"),
             new ScavengerModifier(null, null)
     );
+
+    public static final ScavengerModifier SLIPPERY_FLOOR = register(
+            Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "slippery_floor"),
+            new ScavengerModifier(null, null)
+    );
+
+    public static final ScavengerModifier ALCHEMIST = register(
+            Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "alchemist"),
+            new ScavengerModifier(player -> {
+                Holder<MobEffect> effect = pickEffect(ALCHEMIST_EFFECTS, player.level().getSeed());
+                MobEffectInstance active = player.getEffect(effect);
+
+                if (effect.equals(MobEffects.BAD_OMEN) &&
+                        (player.getEffect(MobEffects.RAID_OMEN) != null || player.getEffect(MobEffects.TRIAL_OMEN) != null)
+                ) {
+                    return;
+                }
+
+                if (active == null || !active.isInfiniteDuration()) {
+                    player.addEffect(new MobEffectInstance(
+                            effect,
+                            MobEffectInstance.INFINITE_DURATION,
+                            effect.equals(MobEffects.UNLUCK) ? 9 : 0,
+                            false,
+                            true,
+                            true
+                    ));
+                }
+            }, null)
+    );
+
+    public static final ScavengerModifier CURSE = register(
+            Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "curse"),
+            new ScavengerModifier(player -> {
+                long gameTime = player.level().getGameTime();
+                if (gameTime % CURSE_INTERVAL_TICKS != 0 && (gameTime > CURSE_INTERVAL_TICKS && player.getActiveEffects().isEmpty())) {
+                    return;
+                }
+
+                Holder<MobEffect> effect = pickEffect(
+                        CURSE_EFFECTS,
+                        player.level().getSeed() ^ (gameTime * 0x9E3779B97F4A7C15L)
+                );
+
+                player.addEffect(new MobEffectInstance(effect, (int) (CURSE_INTERVAL_TICKS), effect.equals(MobEffects.UNLUCK) ? 9 : 0, false, true, true));
+            }, null)
+    );
+
+    public static final ScavengerModifier SINGULARITY = register(
+            Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "singularity"),
+            new ScavengerModifier(null, null)
+    );
+
+    private static Holder<MobEffect> pickEffect(List<Holder<MobEffect>> effects, long seed) {
+        if (true) {
+            return MobEffects.BAD_OMEN;
+        }
+        return effects.get(new Random(seed).nextInt(effects.size()));
+    }
 
     public static Set<Identifier> getIds() {
         return ScavengerRegistries.getIds();

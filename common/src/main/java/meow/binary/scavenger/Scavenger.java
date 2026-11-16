@@ -6,6 +6,7 @@ import it.hurts.shatterbyte.shatterlib.platform.ShatterLibServices;
 import meow.binary.scavenger.client.Config;
 import meow.binary.scavenger.mixin.ServerLevelAccessor;
 import meow.binary.scavenger.data.ScavengerSavedData;
+import meow.binary.scavenger.data.modifier.ModifierState;
 import meow.binary.scavenger.data.modifier.ScavengerModifier;
 import meow.binary.scavenger.network.SyncRunRecordPacket;
 import meow.binary.scavenger.network.SyncScavengerDataPacket;
@@ -46,6 +47,7 @@ public final class Scavenger {
     public static void onPlayerTick(ServerPlayer serverPlayer) {
         MinecraftServer server = ((ServerLevelAccessor) serverPlayer.level()).scavenger$getServer();
         ScavengerSavedData data = ScavengerSavedData.get(server);
+        refreshSingularityState(data);
         if (data.isEmpty()) {
             return;
         }
@@ -64,6 +66,7 @@ public final class Scavenger {
     public static void onPlayerJoin(ServerPlayer serverPlayer) {
         MinecraftServer server = ((ServerLevelAccessor) serverPlayer.level()).scavenger$getServer();
         ScavengerSavedData data = ScavengerSavedData.get(server);
+        refreshSingularityState(data);
         if (data.isEmpty()) return;
         SyncScavengerDataPacket packet = new SyncScavengerDataPacket(data.getItem(), data.getModifierId(), data.getWinTimestamp(), false);
         ShatterLibNetwork.sendToPlayer(serverPlayer, packet);
@@ -71,6 +74,7 @@ public final class Scavenger {
 
     public static void onServerLevelLoad(ServerLevel level) {
         ScavengerSavedData data = ScavengerSavedData.get(((ServerLevelAccessor) level).scavenger$getServer());
+        refreshSingularityState(data);
         if (data.isEmpty()) {
             return;
         }
@@ -80,6 +84,10 @@ public final class Scavenger {
         if (modifier.hasWorldStart()) {
             modifier.onWorldStart(level);
         }
+    }
+
+    private static void refreshSingularityState(ScavengerSavedData data) {
+        ModifierState.setSingularityActive(!data.isEmpty() && data.getModifierId().equals(Modifiers.SINGULARITY.getId()));
     }
 
     private static void checkWinCondition(ServerPlayer player, ScavengerSavedData data) {

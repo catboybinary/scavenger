@@ -99,5 +99,13 @@
   "scavenger.modifier.finalist": "Финалист",
   "scavenger.modifier.finalist.description": "Убийство Дракона - Обязательно",
   "scavenger.modifier.alien": "Инопланетянин",
-  "scavenger.modifier.alien.description": "Слабая гравитация"
+  "scavenger.modifier.alien.description": "Слабая гравитация",
+  "scavenger.modifier.alchemist": "Алхимик",
+  "scavenger.modifier.alchemist.description": "Случайный эффект на всю игру",
+  "scavenger.modifier.curse": "Проклятие",
+  "scavenger.modifier.curse.description": "Случайный эффект каждые 30 секунд",
+  "scavenger.modifier.singularity": "Единичность",
+  "scavenger.modifier.singularity.description": "Стак не больше 1",
+  "scavenger.modifier.slippery_floor": "Скользкий пол",
+  "scavenger.modifier.slippery_floor.description": "Скольжение везде"
 }

@@ -100,5 +100,13 @@
   "scavenger.modifier.finalist": "Фіналіст",
   "scavenger.modifier.finalist.description": "Необхідно вбити дракона",
   "scavenger.modifier.alien": "Прибулець",
-  "scavenger.modifier.alien.description": "Низька сила тяжіння"
+  "scavenger.modifier.alien.description": "Низька сила тяжіння",
+  "scavenger.modifier.alchemist": "Алхімік",
+  "scavenger.modifier.alchemist.description": "Випадковий ефект на всю гру",
+  "scavenger.modifier.curse": "Прокляття",
+  "scavenger.modifier.curse.description": "Випадковий ефект кожні 30 секунд",
+  "scavenger.modifier.singularity": "Одиничність",
+  "scavenger.modifier.singularity.description": "Стак не більше 1",
+  "scavenger.modifier.slippery_floor": "Слизька підлога",
+  "scavenger.modifier.slippery_floor.description": "Ковзання всюди"
 }

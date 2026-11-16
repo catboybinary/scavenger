@@ -10,11 +10,12 @@
     "DeathScreenMixin",
     "ImageButtonAccessor",
     "MinecraftMixin",
+    "OptionsSubScreenAccessor",
     "PauseScreenMixin",
     "ScreenInvoker",
     "TitleScreenMixin",
+    "ToastInstanceAccessor",
     "ToastManagerAccessor",
-        "ToastInstanceAccessor",
     "WorldListEntryMixin",
     "modifier.CakeBlockMixin",
     "modifier.CameraTypeMixin",
@@ -23,7 +24,6 @@
     "modifier.FoodMixin",
     "modifier.MouseHandlerMixin",
     "modifier.MouseSettingsScreenMixin",
-    "OptionsSubScreenAccessor",
     "modifier.OptionsMixin",
     "modifier.PreventSprintingMixin",
     "modifier.RemoveRecipeBookMixin",
@@ -32,13 +32,17 @@
   ],
   "mixins": [
     "ServerLevelAccessor",
+    "modifier.ItemStackMixin",
+    "modifier.ItemStackTemplateMixin",
     "modifier.LivingEntityMixin",
     "modifier.OnlyHotbarMixin",
     "modifier.PreventClicksMixin",
+    "modifier.ResultSlotMixin",
     "modifier.ShuffledChestsMixin",
     "modifier.SlotMixin",
     "modifier.VillagerLevelMixin",
-    "modifier.VillagerMixin"
+    "modifier.VillagerMixin",
+    "modifier.SlipperyFloorMixin"
   ],
   "injectors": {
     "defaultRequire": 1

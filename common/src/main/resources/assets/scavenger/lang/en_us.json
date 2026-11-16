@@ -101,5 +101,13 @@
   "scavenger.modifier.finalist": "Finalist",
   "scavenger.modifier.finalist.description": "Dragon kill required",
   "scavenger.modifier.alien": "Alien",
-  "scavenger.modifier.alien.description": "Low gravity"
+  "scavenger.modifier.alien.description": "Low gravity",
+  "scavenger.modifier.alchemist": "Alchemist",
+  "scavenger.modifier.alchemist.description": "A random effect for the whole run",
+  "scavenger.modifier.curse": "Curse",
+  "scavenger.modifier.curse.description": "A random effect every 30 seconds",
+  "scavenger.modifier.singularity": "Singularity",
+  "scavenger.modifier.singularity.description": "Stacks are limited to 1",
+  "scavenger.modifier.slippery_floor": "Slippery floor",
+  "scavenger.modifier.slippery_floor.description": "Sliding everywhere"
 }
