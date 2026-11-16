@@ -68,7 +68,7 @@ public final class Scavenger {
         ScavengerSavedData data = ScavengerSavedData.get(server);
         refreshSingularityState(data);
         if (data.isEmpty()) return;
-        SyncScavengerDataPacket packet = new SyncScavengerDataPacket(data.getItem(), data.getModifierId(), data.getWinTimestamp(), false);
+        SyncScavengerDataPacket packet = new SyncScavengerDataPacket(data.getItem(), data.getModifierId(), data.getWinTimestamp(), false, serverPlayer.level().getSeed());
         ShatterLibNetwork.sendToPlayer(serverPlayer, packet);
     }
 
@@ -97,7 +97,7 @@ public final class Scavenger {
         boolean hasWon = hasItem && (!data.getModifierId().equals(Modifiers.FINALIST.getId()) || hasKilledDragon(player));
         if (hasWon) {
             data.win(player.level().getGameTime());
-            SyncScavengerDataPacket packet = new SyncScavengerDataPacket(data.getItem(), data.getModifierId(), data.getWinTimestamp(), true);
+            SyncScavengerDataPacket packet = new SyncScavengerDataPacket(data.getItem(), data.getModifierId(), data.getWinTimestamp(), true, player.level().getSeed());
             MinecraftServer server = player.level().getServer();
             server.saveEverything(true, false, false);
 

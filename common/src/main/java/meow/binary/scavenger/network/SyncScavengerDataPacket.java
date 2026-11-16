@@ -22,11 +22,15 @@ public class SyncScavengerDataPacket extends Packet {
     public long getWinTimestamp() {
         return winTimestamp;
     }
+    public long getWorldSeed() {
+        return worldSeed;
+    }
 
     Item item;
     Identifier modifier;
     long winTimestamp;
     public boolean isWin;
+    long worldSeed;
 
     public SyncScavengerDataPacket(RegistryFriendlyByteBuf buf) {
         super(buf);
@@ -34,13 +38,15 @@ public class SyncScavengerDataPacket extends Packet {
         this.modifier = buf.readIdentifier();
         this.winTimestamp = buf.readLong();
         this.isWin = buf.readBoolean();
+        this.worldSeed = buf.readLong();
     }
 
-    public SyncScavengerDataPacket(Item item, Identifier modifier, long winTimestamp, boolean isWin) {
+    public SyncScavengerDataPacket(Item item, Identifier modifier, long winTimestamp, boolean isWin, long worldSeed) {
         this.item = item;
         this.modifier = modifier;
         this.winTimestamp = winTimestamp;
         this.isWin = isWin;
+        this.worldSeed = worldSeed;
     }
 
     @Override
@@ -49,6 +55,7 @@ public class SyncScavengerDataPacket extends Packet {
         buf.writeIdentifier(modifier);
         buf.writeLong(winTimestamp);
         buf.writeBoolean(isWin);
+        buf.writeLong(worldSeed);
     }
 
     @Override

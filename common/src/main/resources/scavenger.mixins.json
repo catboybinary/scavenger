@@ -32,6 +32,10 @@
   ],
   "mixins": [
     "ServerLevelAccessor",
+    "modifier.AttributeMapAccessor",
+    "modifier.AxolotlAttackablesSensorMixin",
+    "modifier.EntitySoundMixin",
+    "modifier.FrogMixin",
     "modifier.ItemStackMixin",
     "modifier.ItemStackTemplateMixin",
     "modifier.LivingEntityMixin",
@@ -42,6 +46,7 @@
     "modifier.SlotMixin",
     "modifier.VillagerLevelMixin",
     "modifier.VillagerMixin",
+    "modifier.VillainMixin",
     "modifier.SlipperyFloorMixin"
   ],
   "injectors": {

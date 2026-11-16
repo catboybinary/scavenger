@@ -108,5 +108,11 @@
   "scavenger.modifier.singularity": "Одиничність",
   "scavenger.modifier.singularity.description": "Стак не більше 1",
   "scavenger.modifier.slippery_floor": "Слизька підлога",
-  "scavenger.modifier.slippery_floor.description": "Ковзання всюди"
+  "scavenger.modifier.slippery_floor.description": "Ковзання всюди",
+  "scavenger.modifier.spawner": "Спавнер",
+  "scavenger.modifier.spawner.description": "Випадковий моб поруч кожні 30 секунд",
+  "scavenger.modifier.lying_mobs": "Брехливі моби",
+  "scavenger.modifier.lying_mobs.description": "Звуки мобів перемішано",
+  "scavenger.modifier.villain": "Лиходій",
+  "scavenger.modifier.villain.description": "Усі моби ворожі"
 }

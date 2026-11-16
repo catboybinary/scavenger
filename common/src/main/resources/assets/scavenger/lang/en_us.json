@@ -109,5 +109,11 @@
   "scavenger.modifier.singularity": "Singularity",
   "scavenger.modifier.singularity.description": "Stacks are limited to 1",
   "scavenger.modifier.slippery_floor": "Slippery floor",
-  "scavenger.modifier.slippery_floor.description": "Sliding everywhere"
+  "scavenger.modifier.slippery_floor.description": "Sliding everywhere",
+  "scavenger.modifier.spawner": "Spawner",
+  "scavenger.modifier.spawner.description": "A random mob appears nearby every 30 seconds",
+  "scavenger.modifier.lying_mobs": "Lying mobs",
+  "scavenger.modifier.lying_mobs.description": "Mob sounds are shuffled",
+  "scavenger.modifier.villain": "Villain",
+  "scavenger.modifier.villain.description": "All mobs are hostile"
 }

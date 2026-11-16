@@ -10,6 +10,7 @@ public class ClientScavengerData {
     public static Item item = Items.AIR;
     public static Identifier modifier = Modifiers.NONE.getId();
     public static long winTimestamp = 0L;
+    public static long worldSeed = 0L;
 
     public static void clear() {
         item = Items.AIR;

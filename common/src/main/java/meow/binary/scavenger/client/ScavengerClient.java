@@ -45,6 +45,7 @@ public final class ScavengerClient {
             ClientScavengerData.item = syncScavengerDataPacket.getItem();
             ClientScavengerData.modifier = syncScavengerDataPacket.getModifier();
             ClientScavengerData.winTimestamp = syncScavengerDataPacket.getWinTimestamp();
+            ClientScavengerData.worldSeed = syncScavengerDataPacket.getWorldSeed();
 
             if (!syncScavengerDataPacket.isWin) {
                 Minecraft minecraft = Minecraft.getInstance();

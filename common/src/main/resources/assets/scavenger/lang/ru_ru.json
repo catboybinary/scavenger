@@ -107,5 +107,11 @@
   "scavenger.modifier.singularity": "Единичность",
   "scavenger.modifier.singularity.description": "Стак не больше 1",
   "scavenger.modifier.slippery_floor": "Скользкий пол",
-  "scavenger.modifier.slippery_floor.description": "Скольжение везде"
+  "scavenger.modifier.slippery_floor.description": "Скольжение везде",
+  "scavenger.modifier.spawner": "Спавнер",
+  "scavenger.modifier.spawner.description": "Случайный моб рядом раз в 30 секунд",
+  "scavenger.modifier.lying_mobs": "Лживые мобы",
+  "scavenger.modifier.lying_mobs.description": "Звуки мобов перемешаны",
+  "scavenger.modifier.villain": "Злодей",
+  "scavenger.modifier.villain.description": "Все мобы враждебны"
 }

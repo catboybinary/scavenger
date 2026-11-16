@@ -3,6 +3,7 @@ package meow.binary.scavenger.registry;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.client.ClientScavengerData;
 import meow.binary.scavenger.data.ScavengerSavedData;
+import meow.binary.scavenger.data.modifier.RandomMobSpawner;
 import meow.binary.scavenger.data.modifier.ScavengerModifier;
 import meow.binary.scavenger.mixin.ServerLevelAccessor;
 import net.minecraft.core.BlockPos;
@@ -293,7 +294,7 @@ public class Modifiers {
             Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "curse"),
             new ScavengerModifier(player -> {
                 long gameTime = player.level().getGameTime();
-                if (gameTime % CURSE_INTERVAL_TICKS != 0 && (gameTime > CURSE_INTERVAL_TICKS && player.getActiveEffects().isEmpty())) {
+                if ((gameTime - 2) % CURSE_INTERVAL_TICKS != 0) {
                     return;
                 }
 
@@ -311,10 +312,22 @@ public class Modifiers {
             new ScavengerModifier(null, null)
     );
 
+    public static final ScavengerModifier SPAWNER = register(
+            Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "spawner"),
+            new ScavengerModifier(RandomMobSpawner::tick, null)
+    );
+
+    public static final ScavengerModifier LYING_MOBS = register(
+            Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "lying_mobs"),
+            new ScavengerModifier(null, null)
+    );
+
+    public static final ScavengerModifier VILLAIN = register(
+            Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "villain"),
+            new ScavengerModifier(null, null)
+    );
+
     private static Holder<MobEffect> pickEffect(List<Holder<MobEffect>> effects, long seed) {
-        if (true) {
-            return MobEffects.BAD_OMEN;
-        }
         return effects.get(new Random(seed).nextInt(effects.size()));
     }
 
