@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -25,7 +26,7 @@ public class DetailsScreen extends Screen {
     private static final int PADDING = 8;
     private static final int SCROLLBAR_WIDTH = 4;
 
-    private final Screen prevScreen;
+    private final RunHistoryScreen prevScreen;
     private final List<RunRecord> records;
 
     private int panelX, panelY, panelWidth, panelHeight;
@@ -35,7 +36,11 @@ public class DetailsScreen extends Screen {
     private boolean scrolling;
     private boolean ascending = true;
 
-    public DetailsScreen(Screen prevScreen) {
+    private RunRecord confirmRecord;
+
+    private boolean needsRebuilding;
+
+    public DetailsScreen(RunHistoryScreen prevScreen) {
         super(Component.translatable("scavenger.run_history.more"));
         this.prevScreen = prevScreen;
 
@@ -59,8 +64,7 @@ public class DetailsScreen extends Screen {
         listWidth = panelWidth - PADDING * 2 - SCROLLBAR_WIDTH - 4;
         listHeight = panelHeight - TOP_PADDING - BOTTOM_PADDING;
 
-        maxScroll = Math.max(0, contentHeight - listHeight);
-        if (scrollOffset > maxScroll) scrollOffset = maxScroll;
+        recalculateScroll();
 
         this.addRenderableWidget(Button.builder(Component.translatable("gui.back"), button -> this.onClose())
                 .bounds(this.width / 2 - 82, panelY + panelHeight - 26, 80, 20)
@@ -139,11 +143,8 @@ public class DetailsScreen extends Screen {
 
             guiGraphics.disableScissor();
 
-            int hoveredIndex = (mouseY - listY + scrollOffset) / ROW_HEIGHT;
-            if (mouseX >= listX && mouseX <= listX + listWidth
-                    && mouseY >= listY && mouseY <= listY + listHeight
-                    && hoveredIndex >= 0 && hoveredIndex < records.size()) {
-                RunRecord hovered = records.get(hoveredIndex);
+            RunRecord hovered = getHoveredRecord(mouseX, mouseY);
+            if (hovered != null) {
                 ItemStack tooltipStack = null;
                 try {
                     tooltipStack = new ItemStack(BuiltInRegistries.ITEM.getValue(hovered.itemId()));
@@ -161,6 +162,11 @@ public class DetailsScreen extends Screen {
                     tooltip.add(Component.translatable("scavenger.run_history.multiplayer").withStyle(ChatFormatting.AQUA).getVisualOrderText());
                 }
                 tooltip.add(Component.translatable("commands.seed.success", hovered.seed().orElse(0L).toString()).withStyle(ChatFormatting.GREEN).getVisualOrderText());
+                if (hovered.equals(this.confirmRecord)) {
+                    tooltip.add(Component.translatable("scavenger.run_history.delete_confirm").withStyle(ChatFormatting.RED).getVisualOrderText());
+                } else {
+                    tooltip.add(Component.translatable("scavenger.run_history.delete").withStyle(ChatFormatting.GRAY).getVisualOrderText());
+                }
                 guiGraphics.setTooltipForNextFrame(tooltip, mouseX, mouseY);
             }
 
@@ -187,14 +193,32 @@ public class DetailsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0 && maxScroll > 0) {
-            int scrollbarX = listX + listWidth + 2;
-            if (event.x() >= scrollbarX && event.x() <= scrollbarX + SCROLLBAR_WIDTH
-                    && event.y() >= listY && event.y() <= listY + listHeight) {
-                scrolling = true;
+        if (event.button() == 1) {
+            confirmRecord = null;
+
+            if (maxScroll > 0) {
+                int scrollbarX = listX + listWidth + 2;
+                if (event.x() >= scrollbarX && event.x() <= scrollbarX + SCROLLBAR_WIDTH
+                        && event.y() >= listY && event.y() <= listY + listHeight) {
+                    scrolling = true;
+                    return true;
+                }
+            }
+        }
+
+        if (event.button() == 3) {
+            RunRecord hovered = getHoveredRecord((int) event.x(), (int) event.y());
+            if (hovered != null) {
+                if (hovered.equals(confirmRecord)) {
+                    deleteRecord(hovered);
+                    this.needsRebuilding = true;
+                } else {
+                    confirmRecord = hovered;
+                }
                 return true;
             }
         }
+
         return super.mouseClicked(event, doubleClick);
     }
 
@@ -220,7 +244,41 @@ public class DetailsScreen extends Screen {
 
     @Override
     public void onClose() {
+        if (this.needsRebuilding) {
+            prevScreen.rebuild();
+        }
+
         this.minecraft.setScreenAndShow(prevScreen);
+    }
+
+    private int getHoveredRecordIndex(int mouseX, int mouseY) {
+        if (mouseX < listX || mouseX > listX + listWidth
+                || mouseY < listY || mouseY > listY + listHeight) {
+            return -1;
+        }
+
+        int index = (mouseY - listY + scrollOffset) / ROW_HEIGHT;
+        return index >= 0 && index < records.size() ? index : -1;
+    }
+
+    private RunRecord getHoveredRecord(int mouseX, int mouseY) {
+        int index = getHoveredRecordIndex(mouseX, mouseY);
+        return index >= 0 ? records.get(index) : null;
+    }
+
+    private void deleteRecord(RunRecord record) {
+        if (!records.remove(record)) {
+            return;
+        }
+
+        RunHistory.delete(record);
+        confirmRecord = null;
+        recalculateScroll();
+    }
+
+    private void recalculateScroll() {
+        maxScroll = Math.max(0, records.size() * ROW_HEIGHT - listHeight);
+        scrollOffset = Math.max(0, Math.min(scrollOffset, maxScroll));
     }
 
     private void toggleSort(Button button) {

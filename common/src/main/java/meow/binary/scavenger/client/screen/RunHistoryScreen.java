@@ -34,7 +34,7 @@ public class RunHistoryScreen extends Screen {
     private final Screen parent;
     private final List<RunRecordWidget> bestWidgets = new ArrayList<>();
     private final List<RunRecordWidget> worstWidgets = new ArrayList<>();
-    private final int itemsFound;
+    private int itemsFound;
     private int itemsTotal = 0;
 
     private int panelX;
@@ -45,7 +45,12 @@ public class RunHistoryScreen extends Screen {
     public RunHistoryScreen(Screen parent) {
         super(Component.translatable("scavenger.run_history"));
         this.parent = parent;
+        this.rebuild();
+    }
 
+    public void rebuild() {
+        bestWidgets.clear();
+        worstWidgets.clear();
         List<RunRecord> sorted = new ArrayList<>(RunHistory.scanAndMerge());
         sorted.sort(Comparator.comparingDouble(RunRecord::totalSeconds));
 

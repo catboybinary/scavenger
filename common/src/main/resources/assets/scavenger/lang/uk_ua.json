@@ -28,9 +28,10 @@
   "scavenger.run_history.best": "Найкращі",
   "scavenger.run_history.worst": "Найгірші",
   "scavenger.run_history.empty": "Ще немає завершених забігів",
+  "scavenger.run_history.delete": "Натисніть ПКМ, щоб видалити",
+  "scavenger.run_history.delete_confirm": "Упевнені? Натисніть ПКМ ще раз для підтвердження",
   "scavenger.config": "Налаштування Scavenger [БЕТА]",
   "scavenger.items_found": "Предметів знайдено: %s/%s",
-  
 
   "scavenger.modifier": "УСКЛАДНЕННЯ",
   "scavenger.modifier.none": "Немає",

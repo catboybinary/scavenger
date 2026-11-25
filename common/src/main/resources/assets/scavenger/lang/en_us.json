@@ -29,9 +29,10 @@
   "scavenger.run_history.worst": "Worst",
   "scavenger.run_history.empty": "No completed runs yet",
   "scavenger.run_history.multiplayer": "Multiplayer",
+  "scavenger.run_history.delete": "Right-click to delete",
+  "scavenger.run_history.delete_confirm": "Are you sure? Right-click again to confirm",
   "scavenger.config": "Scavenger Config [BETA]",
   "scavenger.items_found": "Items found: %s/%s",
-
 
   "scavenger.modifier": "MODIFIER",
   "scavenger.modifier.none": "None",

@@ -260,7 +260,7 @@ public class Modifiers {
                     player.addEffect(new MobEffectInstance(
                             effect,
                             MobEffectInstance.INFINITE_DURATION,
-                            effect.equals(MobEffects.UNLUCK) ? 9 : 0,
+                            0,
                             false,
                             true,
                             true
@@ -285,7 +285,7 @@ public class Modifiers {
                     return;
                 }
 
-                player.addEffect(new MobEffectInstance(effect, (int) (CURSE_INTERVAL_TICKS), effect.equals(MobEffects.UNLUCK) ? 9 : 0, false, true, true));
+                player.addEffect(new MobEffectInstance(effect, (int) (CURSE_INTERVAL_TICKS), 0, false, true, true));
             }, null)
     );
 

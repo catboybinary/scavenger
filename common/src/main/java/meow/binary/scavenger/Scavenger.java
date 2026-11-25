@@ -22,6 +22,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.end.EnderDragonFight;
+import net.minecraft.world.level.storage.LevelResource;
 
 import java.nio.file.Path;
 import java.util.Collection;
@@ -105,7 +106,7 @@ public final class Scavenger {
             ShatterLibNetwork.sendToPlayers(players, packet);
 
             SyncRunRecordPacket recordPacket = new SyncRunRecordPacket(
-                    server.getWorldData().getLevelName(),
+                    server.getWorldPath(LevelResource.LEVEL_DATA_FILE).getParent().getFileName().toString(),
                     data.getItemId(),
                     data.getModifierId(),
                     data.getWinTimestamp(),

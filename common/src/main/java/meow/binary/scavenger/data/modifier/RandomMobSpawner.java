@@ -30,17 +30,6 @@ public final class RandomMobSpawner {
     private static final int SPAWN_ATTEMPTS = 16;
     private static final int NEARBY_RADIUS = 4;
 
-    /**
-     * Bosses and mini-bosses are never part of the default pool, even though
-     * they are technically hostile.
-     */
-    private static final Set<String> BOSS_IDS = Set.of(
-            "minecraft:ender_dragon",
-            "minecraft:wither",
-            "minecraft:warden",
-            "minecraft:elder_guardian"
-    );
-
     private static List<EntityType<?>> hostileMobs;
     private static List<Identifier> cachedBlacklistIds;
     private static Set<EntityType<?>> cachedBlacklist = Set.of();

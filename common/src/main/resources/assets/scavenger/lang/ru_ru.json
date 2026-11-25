@@ -28,6 +28,8 @@
   "scavenger.run_history.best": "Лучшие",
   "scavenger.run_history.worst": "Худшие",
   "scavenger.run_history.empty": "Пока нет завершённых забегов",
+  "scavenger.run_history.delete": "Нажмите ПКМ, чтобы удалить",
+  "scavenger.run_history.delete_confirm": "Уверены? Нажмите ПКМ ещё раз для подтверждения",
   "scavenger.config": "Конфигурация Scavenger [БЕТА]",
   "scavenger.items_found": "Предметов найдено: %s/%s",
 

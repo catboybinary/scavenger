@@ -123,7 +123,7 @@ public class Config extends ShatterConfig {
     }
 
     public static class ModifiersCategory {
-        @Comment("Effect ids the Alchemist modifier can choose from. Format: namespace:effect")
+        @Comment("Effect ids the Alchemist modifier can choose from")
         public ArrayList<Identifier> alchemistEffects = new ArrayList<>(List.of(
                 Identifier.parse("minecraft:slowness"),
                 Identifier.parse("minecraft:mining_fatigue"),
@@ -131,14 +131,12 @@ public class Config extends ShatterConfig {
                 Identifier.parse("minecraft:hunger"),
                 Identifier.parse("minecraft:weakness"),
                 Identifier.parse("minecraft:poison"),
-                Identifier.parse("minecraft:wither"),
-                Identifier.parse("minecraft:levitation"),
                 Identifier.parse("minecraft:bad_omen"),
                 Identifier.parse("minecraft:darkness"),
                 Identifier.parse("minecraft:infested")
         ));
 
-        @Comment("Effect ids the Curse modifier can choose from every 30 seconds. Format: namespace:effect")
+        @Comment("Effect ids the Curse modifier can choose from every 30 seconds")
         public ArrayList<Identifier> curseEffects = new ArrayList<>(List.of(
                 Identifier.parse("minecraft:slowness"),
                 Identifier.parse("minecraft:mining_fatigue"),
@@ -153,12 +151,14 @@ public class Config extends ShatterConfig {
                 Identifier.parse("minecraft:infested")
         ));
 
-        @Comment("Entity type ids the Spawner modifier will never spawn. All hostile non-boss mobs are allowed otherwise. Format: namespace:entity")
+        @Comment("Entity type ids the Spawner modifier will never spawn. All hostile mobs are allowed otherwise")
         public ArrayList<Identifier> spawnerBlacklist = new ArrayList<>(List.of(
                 Identifier.parse("minecraft:wither"),
                 Identifier.parse("minecraft:ender_dragon"),
                 Identifier.parse("minecraft:warden"),
-                Identifier.parse("minecraft:elder_guardian")
+                Identifier.parse("minecraft:elder_guardian"),
+                Identifier.parse("minecraft:illusioner"),
+                Identifier.parse("minecraft:giant")
         ));
     }
 

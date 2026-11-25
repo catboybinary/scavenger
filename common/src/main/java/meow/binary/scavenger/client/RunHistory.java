@@ -31,39 +31,44 @@ public class RunHistory {
     private static final String FILE_NAME = "scavenger_runs.json";
     private static final int CURRENT_VERSION = 1;
 
-    private record RunHistoryFile(int version, List<RunRecord> runs) {
+    private record RunHistoryFile(int version, List<RunRecord> runs, List<String> deletedSigs) {
     }
 
     private static final Codec<RunHistoryFile> FILE_CODEC = RecordCodecBuilder.create(instance ->
             instance.group(
                     Codec.INT.fieldOf("version").forGetter(RunHistoryFile::version),
-                    RunRecord.CODEC.listOf().fieldOf("runs").forGetter(RunHistoryFile::runs)
+                    RunRecord.CODEC.listOf().fieldOf("runs").forGetter(RunHistoryFile::runs),
+                    Codec.STRING.listOf().optionalFieldOf("deletedSigs", List.of()).forGetter(RunHistoryFile::deletedSigs)
             ).apply(instance, RunHistoryFile::new));
 
     public static List<RunRecord> scanAndMerge() {
-        List<RunRecord> loaded = load();
+        RunHistoryFile file = load();
+        List<RunRecord> loaded = file.runs();
+        List<String> deletedSigs = new ArrayList<>(file.deletedSigs());
         LinkedHashMap<String, RunRecord> byLevelId = new LinkedHashMap<>();
 
         for (RunRecord record : loaded) {
             //TODO: for now ignore authenticity
             //if (record.isAuthentic()) {
+            if (!deletedSigs.contains(record.sig())) {
                 byLevelId.put(record.levelId(), record);
+            }
             //} else {
             //    ShatterLib.LOGGER.warn("Discarding tampered scavenger run record for level {}", record.levelId());
             //}
         }
 
-        scanWorlds(byLevelId);
+        scanWorlds(byLevelId, deletedSigs);
 
         List<RunRecord> merged = new ArrayList<>(byLevelId.values());
         if (!merged.equals(loaded)) {
-            save(merged);
+            save(merged, deletedSigs);
         }
 
         return merged;
     }
 
-    private static void scanWorlds(LinkedHashMap<String, RunRecord> byLevelId) {
+    private static void scanWorlds(LinkedHashMap<String, RunRecord> byLevelId, List<String> deletedSigs) {
         LevelStorageSource levelSource = Minecraft.getInstance().getLevelSource();
 
         List<LevelStorageSource.LevelDirectory> directories;
@@ -76,14 +81,14 @@ public class RunHistory {
 
         for (LevelStorageSource.LevelDirectory directory : directories) {
             try {
-                scanWorld(directory, byLevelId);
+                scanWorld(directory, byLevelId, deletedSigs);
             } catch (Exception exception) {
                 ShatterLib.LOGGER.warn("Failed to scan world '{}' for scavenger run history", directory.directoryName(), exception);
             }
         }
     }
 
-    private static void scanWorld(LevelStorageSource.LevelDirectory directory, LinkedHashMap<String, RunRecord> byLevelId) {
+    private static void scanWorld(LevelStorageSource.LevelDirectory directory, LinkedHashMap<String, RunRecord> byLevelId, List<String> deletedSigs) {
         Path dataDir = directory.path().resolve("data");
         Path newDataPath = dataDir.resolve(Scavenger.MOD_ID).resolve("scavenger_data.dat");
         Optional<ScavengerSavedData> data = ScavengerSavedData.readFromDisk(newDataPath);
@@ -108,7 +113,19 @@ public class RunHistory {
         String levelId = directory.directoryName();
         Optional<Long> boxedSeed = seed.isPresent() ? Optional.of(seed.getAsLong()) : Optional.empty();
 
-        byLevelId.put(levelId, RunRecord.create(levelId, savedData.getItemId(), savedData.getModifierId(), savedData.getWinTimestamp(), boxedSeed));
+        RunRecord record = RunRecord.create(levelId, savedData.getItemId(), savedData.getModifierId(), savedData.getWinTimestamp(), boxedSeed);
+        if (!deletedSigs.contains(record.sig())) {
+            //byLevelId.entrySet().removeIf(entry -> !entry.getKey().equals(levelId) && sameRun(entry.getValue(), record));
+            byLevelId.put(levelId, record);
+        }
+    }
+
+    private static boolean sameRun(RunRecord first, RunRecord second) {
+        return first.winTimestamp() == second.winTimestamp()
+                && first.itemId().equals(second.itemId())
+                && first.modifierId().equals(second.modifierId())
+                && first.seed().equals(second.seed())
+                && first.multiplayer() == second.multiplayer();
     }
 
     private static Path filePath() {
@@ -116,19 +133,46 @@ public class RunHistory {
     }
 
     public static void addRemoteRecord(RunRecord record) {
-        List<RunRecord> loaded = load();
+        RunHistoryFile file = load();
+        if (file.deletedSigs().contains(record.sig())) {
+            return;
+        }
+
         LinkedHashMap<String, RunRecord> byLevelId = new LinkedHashMap<>();
-        for (RunRecord r : loaded) {
+        for (RunRecord r : file.runs()) {
             byLevelId.put(r.levelId(), r);
         }
         byLevelId.put(record.levelId(), record);
-        save(new ArrayList<>(byLevelId.values()));
+        save(new ArrayList<>(byLevelId.values()), file.deletedSigs());
     }
 
-    private static List<RunRecord> load() {
+    public static void delete(RunRecord record) {
+        RunHistoryFile file = load();
+
+        List<RunRecord> runs = new ArrayList<>(file.runs());
+        List<String> deletedSigs = new ArrayList<>(file.deletedSigs());
+
+        for (RunRecord run : runs) {
+            if (run.levelId().equals(record.levelId()) && run.winTimestamp() == record.winTimestamp()) {
+                if (!deletedSigs.contains(run.sig())) {
+                    deletedSigs.add(run.sig());
+                }
+            }
+        }
+
+        runs.removeIf(r -> r.levelId().equals(record.levelId()) && r.winTimestamp() == record.winTimestamp());
+
+        if (!deletedSigs.contains(record.sig())) {
+            deletedSigs.add(record.sig());
+        }
+
+        save(runs, deletedSigs);
+    }
+
+    private static RunHistoryFile load() {
         Path path = filePath();
         if (!Files.isRegularFile(path)) {
-            return List.of();
+            return new RunHistoryFile(CURRENT_VERSION, List.of(), List.of());
         }
 
         try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
@@ -139,11 +183,11 @@ public class RunHistory {
                 throw new IllegalStateException("Unsupported scavenger_runs.json version" + file.version());
             }
 
-            return file.runs();
+            return file;
         } catch (Exception exception) {
             ShatterLib.LOGGER.warn("Failed to load scavenger run history, resetting", exception);
             backupCorruptFile(path);
-            return List.of();
+            return new RunHistoryFile(CURRENT_VERSION, List.of(), List.of());
         }
     }
 
@@ -155,11 +199,11 @@ public class RunHistory {
         }
     }
 
-    private static void save(List<RunRecord> records) {
+    private static void save(List<RunRecord> records, List<String> deletedSigs) {
         Path path = filePath();
 
         try {
-            JsonElement json = FILE_CODEC.encodeStart(JsonOps.INSTANCE, new RunHistoryFile(CURRENT_VERSION, records)).getOrThrow();
+            JsonElement json = FILE_CODEC.encodeStart(JsonOps.INSTANCE, new RunHistoryFile(CURRENT_VERSION, records, deletedSigs)).getOrThrow();
             Files.createDirectories(path.getParent());
 
             try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
