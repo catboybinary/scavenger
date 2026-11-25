@@ -8,6 +8,7 @@
     "CreateWorldScreenMixin",
     "DeathScreenInvoker",
     "DeathScreenMixin",
+    "GameRendererMixin",
     "ImageButtonAccessor",
     "MinecraftMixin",
     "OptionsSubScreenAccessor",

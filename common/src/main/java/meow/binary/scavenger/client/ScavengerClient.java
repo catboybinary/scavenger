@@ -17,11 +17,9 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.language.LanguageManager;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -34,7 +32,6 @@ import java.util.Random;
 import static meow.binary.scavenger.Scavenger.CONFIG;
 
 public final class ScavengerClient {
-    private static final Identifier NOIR_POST_EFFECT = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "noir");
     private static boolean touristLanguageApplied;
     private static String previousTouristLanguage;
     private static boolean pendingTouristLanguageRestore;
@@ -88,12 +85,10 @@ public final class ScavengerClient {
             ModifierState.setSingularityActive(false);
             restoreTouristLanguage();
             touristLanguageApplied = false;
-            clearNoirPostEffect();
             return false;
         }
 
         ModifierState.setSingularityActive(ClientScavengerData.is(Modifiers.SINGULARITY));
-        enforceNoirPostEffect();
         enforceTouristLanguage();
 
         if (Modifiers.isActive(Modifiers.MAIN_CHARACTER, level)) {
@@ -107,34 +102,6 @@ public final class ScavengerClient {
         }
 
         return false;
-    }
-
-    public static void enforceNoirPostEffect() {
-        Minecraft minecraft = Minecraft.getInstance();
-        LocalPlayer player = minecraft.player;
-        if (player == null) {
-            return;
-        }
-
-        List<Identifier> activePostEffects = player.getActivePostEffects();
-
-        if (ClientScavengerData.is(Modifiers.NOIR)) {
-            if (!activePostEffects.contains(NOIR_POST_EFFECT)) {
-                activePostEffects.add(NOIR_POST_EFFECT);
-            }
-
-            return;
-        }
-
-        clearNoirPostEffect();
-    }
-
-    private static void clearNoirPostEffect() {
-        Minecraft minecraft = Minecraft.getInstance();
-        LocalPlayer player = minecraft.player;
-        if (player != null) {
-            player.getActivePostEffects().remove(NOIR_POST_EFFECT);
-        }
     }
 
     private static void enforceTouristLanguage() {
@@ -203,7 +170,6 @@ public final class ScavengerClient {
         pendingTouristLanguageRestore = previousTouristLanguage != null;
         touristLanguageApplied = false;
         ModifierState.setSingularityActive(false);
-        clearNoirPostEffect();
         ClientScavengerData.clear();
     }
 
