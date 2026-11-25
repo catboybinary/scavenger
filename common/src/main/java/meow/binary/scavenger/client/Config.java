@@ -4,14 +4,18 @@ import it.hurts.shatterbyte.shatterlib.module.config.ShatterConfig;
 import it.hurts.shatterbyte.shatterlib.module.config.type.annotation.Comment;
 import it.hurts.shatterbyte.shatterlib.module.config.type.annotation.Range;
 import it.hurts.shatterbyte.shatterlib.util.ShatterColor;
+import meow.binary.scavenger.Scavenger;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 
 import java.util.ArrayList;
+import java.util.List;
 
 public class Config extends ShatterConfig {
     public TimerCategory timer = new TimerCategory();
     public WheelsCategory wheels = new WheelsCategory();
     public GameplayCategory gameplay = new GameplayCategory();
+    public ModifiersCategory modifiers = new ModifiersCategory();
     public MiscCategory misc = new MiscCategory();
 
     public int getVictoryAccentColorArgb() {
@@ -107,8 +111,8 @@ public class Config extends ShatterConfig {
         @Comment("If true, rollableItems is a blacklist. If false, rollableItems is a whitelist")
         public boolean rollableItemsIsBlacklist = true;
 
-        public ArrayList<String> modifierBlacklist = new ArrayList<>() {{
-            add("scavenger:none");
+        public ArrayList<Identifier> modifierBlacklist = new ArrayList<>() {{
+            add(Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "none"));
         }};
 
         @Comment("Removes items from the pool after winning by adding or removing them from the rollableItems list")
@@ -116,6 +120,46 @@ public class Config extends ShatterConfig {
 
         @Comment("Skips the modifier wheel and creates the world immediately with no modifier")
         public boolean skipModifierWheel = false;
+    }
+
+    public static class ModifiersCategory {
+        @Comment("Effect ids the Alchemist modifier can choose from. Format: namespace:effect")
+        public ArrayList<Identifier> alchemistEffects = new ArrayList<>(List.of(
+                Identifier.parse("minecraft:slowness"),
+                Identifier.parse("minecraft:mining_fatigue"),
+                Identifier.parse("minecraft:blindness"),
+                Identifier.parse("minecraft:hunger"),
+                Identifier.parse("minecraft:weakness"),
+                Identifier.parse("minecraft:poison"),
+                Identifier.parse("minecraft:wither"),
+                Identifier.parse("minecraft:levitation"),
+                Identifier.parse("minecraft:bad_omen"),
+                Identifier.parse("minecraft:darkness"),
+                Identifier.parse("minecraft:infested")
+        ));
+
+        @Comment("Effect ids the Curse modifier can choose from every 30 seconds. Format: namespace:effect")
+        public ArrayList<Identifier> curseEffects = new ArrayList<>(List.of(
+                Identifier.parse("minecraft:slowness"),
+                Identifier.parse("minecraft:mining_fatigue"),
+                Identifier.parse("minecraft:blindness"),
+                Identifier.parse("minecraft:hunger"),
+                Identifier.parse("minecraft:weakness"),
+                Identifier.parse("minecraft:poison"),
+                Identifier.parse("minecraft:wither"),
+                Identifier.parse("minecraft:levitation"),
+                Identifier.parse("minecraft:bad_omen"),
+                Identifier.parse("minecraft:darkness"),
+                Identifier.parse("minecraft:infested")
+        ));
+
+        @Comment("Entity type ids the Spawner modifier will never spawn. All hostile non-boss mobs are allowed otherwise. Format: namespace:entity")
+        public ArrayList<Identifier> spawnerBlacklist = new ArrayList<>(List.of(
+                Identifier.parse("minecraft:wither"),
+                Identifier.parse("minecraft:ender_dragon"),
+                Identifier.parse("minecraft:warden"),
+                Identifier.parse("minecraft:elder_guardian")
+        ));
     }
 
     public static class MiscCategory {

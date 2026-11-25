@@ -2,14 +2,12 @@ package meow.binary.scavenger.data.modifier;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntityTypes;
-import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -18,9 +16,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
+import java.util.Set;
+
+import static meow.binary.scavenger.Scavenger.CONFIG;
 
 
 public final class RandomMobSpawner {
@@ -28,29 +30,20 @@ public final class RandomMobSpawner {
     private static final int SPAWN_ATTEMPTS = 16;
     private static final int NEARBY_RADIUS = 4;
 
-    private static final List<EntityType<? extends Mob>> MOBS = List.of(
-            EntityTypes.ZOMBIE,
-            EntityTypes.SKELETON,
-            EntityTypes.CREEPER,
-            EntityTypes.SPIDER,
-            EntityTypes.CAVE_SPIDER,
-            EntityTypes.HUSK,
-            EntityTypes.DROWNED,
-            EntityTypes.STRAY,
-            EntityTypes.WITCH,
-            EntityTypes.PILLAGER,
-            EntityTypes.VINDICATOR,
-            EntityTypes.EVOKER,
-            EntityTypes.VEX,
-            EntityTypes.SLIME,
-            EntityTypes.ENDERMAN,
-            EntityTypes.SILVERFISH,
-            EntityTypes.ENDERMITE,
-            EntityTypes.ZOMBIE_VILLAGER,
-            EntityTypes.ZOMBIFIED_PIGLIN,
-            EntityTypes.BOGGED,
-            EntityTypes.BREEZE
+    /**
+     * Bosses and mini-bosses are never part of the default pool, even though
+     * they are technically hostile.
+     */
+    private static final Set<String> BOSS_IDS = Set.of(
+            "minecraft:ender_dragon",
+            "minecraft:wither",
+            "minecraft:warden",
+            "minecraft:elder_guardian"
     );
+
+    private static List<EntityType<?>> hostileMobs;
+    private static List<Identifier> cachedBlacklistIds;
+    private static Set<EntityType<?>> cachedBlacklist = Set.of();
 
     private RandomMobSpawner() {
     }
@@ -65,7 +58,10 @@ public final class RandomMobSpawner {
     private static void spawn(ServerPlayer player) {
         ServerLevel level = player.level();
         Random random = new Random(level.getSeed() ^ (level.getGameTime() * 0x9E3779B97F4A7C15L));
-        EntityType<? extends Mob> type = MOBS.get(random.nextInt(MOBS.size()));
+        EntityType<?> type = pickMob(level, random);
+        if (type == null) {
+            return;
+        }
 
         for (int attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2.0;
@@ -103,7 +99,7 @@ public final class RandomMobSpawner {
         }
     }
 
-    private static boolean trySpawnAt(ServerLevel level, ServerPlayer player, EntityType<? extends Mob> type, BlockPos pos) {
+    private static boolean trySpawnAt(ServerLevel level, ServerPlayer player, EntityType<?> type, BlockPos pos) {
         if (!level.isInWorldBounds(pos)) {
             return false;
         }
@@ -131,18 +127,70 @@ public final class RandomMobSpawner {
             return false;
         }
 
-        Mob mob = type.create(level, EntitySpawnReason.EVENT);
-        if (mob == null) {
+        Entity entity = type.create(level, EntitySpawnReason.EVENT);
+        if (entity == null) {
             return false;
         }
 
-        mob.snapTo(feet.x, feet.y, feet.z, Mth.wrapDegrees(level.getRandom().nextFloat() * 360.0F), 0.0F);
-        mob.yHeadRot = mob.getYRot();
-        mob.yBodyRot = mob.getYRot();
-        mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.EVENT, null);
-        level.addFreshEntityWithPassengers(mob);
-        mob.playAmbientSound();
+        entity.snapTo(feet.x, feet.y, feet.z, Mth.wrapDegrees(level.getRandom().nextFloat() * 360.0F), 0.0F);
+        level.addFreshEntityWithPassengers(entity);
+        if (entity instanceof Mob mob) {
+            mob.playAmbientSound();
+        }
 
         return true;
+    }
+
+    private static EntityType<?> pickMob(ServerLevel level, Random random) {
+        Set<EntityType<?>> blacklist = getBlacklist();
+        List<EntityType<?>> candidates = new ArrayList<>();
+
+        for (EntityType<?> type : getHostileMobs()) {
+            if (!blacklist.contains(type) && type.canSpawn(level)) {
+                candidates.add(type);
+            }
+        }
+
+        return candidates.isEmpty() ? null : candidates.get(random.nextInt(candidates.size()));
+    }
+
+    private static List<EntityType<?>> getHostileMobs() {
+        if (hostileMobs == null) {
+            List<EntityType<?>> mobs = new ArrayList<>();
+
+            for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
+                if (type.getCategory() != MobCategory.MONSTER) {
+                    continue;
+                }
+
+                mobs.add(type);
+            }
+
+            hostileMobs = List.copyOf(mobs);
+        }
+
+        return hostileMobs;
+    }
+
+    private static Set<EntityType<?>> getBlacklist() {
+        List<Identifier> ids = CONFIG.modifiers.spawnerBlacklist;
+        if (cachedBlacklistIds == null || !cachedBlacklistIds.equals(ids)) {
+            cachedBlacklistIds = ids == null ? List.of() : List.copyOf(ids);
+
+            Set<EntityType<?>> resolved = new HashSet<>();
+
+            for (Identifier id : cachedBlacklistIds) {
+                if (id == null) {
+                    continue;
+                }
+
+                Optional<EntityType<?>> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id);
+                type.ifPresent(resolved::add);
+            }
+
+            cachedBlacklist = Set.copyOf(resolved);
+        }
+
+        return cachedBlacklist;
     }
 }

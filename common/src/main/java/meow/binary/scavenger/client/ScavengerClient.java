@@ -35,7 +35,6 @@ import static meow.binary.scavenger.Scavenger.CONFIG;
 
 public final class ScavengerClient {
     private static final Identifier NOIR_POST_EFFECT = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "noir");
-    private static final Random TOURIST_RANDOM = new Random();
     private static boolean touristLanguageApplied;
     private static String previousTouristLanguage;
     private static boolean pendingTouristLanguageRestore;
@@ -158,6 +157,8 @@ public final class ScavengerClient {
             return;
         }
 
+        languages.sort(String::compareTo);
+
         String currentLanguage = languageManager.getSelected();
         if (languages.size() > 1) {
             languages.remove(currentLanguage);
@@ -167,7 +168,8 @@ public final class ScavengerClient {
             return;
         }
 
-        String randomLanguage = languages.get(TOURIST_RANDOM.nextInt(languages.size()));
+        Random touristRandom = new Random(ClientScavengerData.worldSeed);
+        String randomLanguage = languages.get(touristRandom.nextInt(languages.size()));
         languageManager.setSelected(randomLanguage);
         minecraft.options.languageCode = randomLanguage;
         minecraft.options.save();

@@ -8,6 +8,7 @@ import meow.binary.scavenger.data.modifier.ScavengerModifier;
 import meow.binary.scavenger.mixin.ServerLevelAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -22,49 +23,23 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.gamerules.GameRules;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
 import java.util.Set;
-import java.util.UUID;
-import java.util.WeakHashMap;
 
+import static meow.binary.scavenger.Scavenger.CONFIG;
 import static meow.binary.scavenger.registry.ScavengerRegistries.register;
 
 public class Modifiers {
     private static final long CURSE_INTERVAL_TICKS = 30L * 20L;
 
-    private static final List<Holder<MobEffect>> ALCHEMIST_EFFECTS = List.of(
-            MobEffects.SLOWNESS,
-            MobEffects.MINING_FATIGUE,
-            MobEffects.BLINDNESS,
-            MobEffects.HUNGER,
-            MobEffects.WEAKNESS,
-            MobEffects.POISON,
-            MobEffects.WITHER,
-            MobEffects.LEVITATION,
-            MobEffects.BAD_OMEN,
-            MobEffects.DARKNESS,
-            MobEffects.INFESTED
-    );
-
-    private static final List<Holder<MobEffect>> CURSE_EFFECTS = List.of(
-            MobEffects.SLOWNESS,
-            MobEffects.MINING_FATIGUE,
-            MobEffects.BLINDNESS,
-            MobEffects.HUNGER,
-            MobEffects.WEAKNESS,
-            MobEffects.POISON,
-            MobEffects.WITHER,
-            MobEffects.LEVITATION,
-            MobEffects.BAD_OMEN,
-            MobEffects.DARKNESS,
-            MobEffects.INFESTED
-    );
+    private static List<Identifier> cachedAlchemistEffectIds;
+    private static List<Holder<MobEffect>> cachedAlchemistEffects = List.of();
+    private static List<Identifier> cachedCurseEffectIds;
+    private static List<Holder<MobEffect>> cachedCurseEffects = List.of();
 
     public static final ScavengerModifier NONE = register(
             Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "none"),
@@ -268,7 +243,11 @@ public class Modifiers {
     public static final ScavengerModifier ALCHEMIST = register(
             Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "alchemist"),
             new ScavengerModifier(player -> {
-                Holder<MobEffect> effect = pickEffect(ALCHEMIST_EFFECTS, player.level().getSeed());
+                Holder<MobEffect> effect = pickAlchemistEffect(player.level().getSeed());
+                if (effect == null) {
+                    return;
+                }
+
                 MobEffectInstance active = player.getEffect(effect);
 
                 if (effect.equals(MobEffects.BAD_OMEN) &&
@@ -298,10 +277,13 @@ public class Modifiers {
                     return;
                 }
 
-                Holder<MobEffect> effect = pickEffect(
-                        CURSE_EFFECTS,
+                Holder<MobEffect> effect = pickCurseEffect(
                         player.level().getSeed() ^ (gameTime * 0x9E3779B97F4A7C15L)
                 );
+
+                if (effect == null) {
+                    return;
+                }
 
                 player.addEffect(new MobEffectInstance(effect, (int) (CURSE_INTERVAL_TICKS), effect.equals(MobEffects.UNLUCK) ? 9 : 0, false, true, true));
             }, null)
@@ -327,8 +309,46 @@ public class Modifiers {
             new ScavengerModifier(null, null)
     );
 
+    private static Holder<MobEffect> pickAlchemistEffect(long seed) {
+        List<Identifier> ids = CONFIG.modifiers.alchemistEffects;
+        if (cachedAlchemistEffectIds == null || !cachedAlchemistEffectIds.equals(ids)) {
+            cachedAlchemistEffectIds = ids == null ? List.of() : List.copyOf(ids);
+            cachedAlchemistEffects = resolveEffects(ids);
+        }
+
+        return pickEffect(cachedAlchemistEffects, seed);
+    }
+
+    private static Holder<MobEffect> pickCurseEffect(long seed) {
+        List<Identifier> ids = CONFIG.modifiers.curseEffects;
+        if (cachedCurseEffectIds == null || !cachedCurseEffectIds.equals(ids)) {
+            cachedCurseEffectIds = ids == null ? List.of() : List.copyOf(ids);
+            cachedCurseEffects = resolveEffects(ids);
+        }
+
+        return pickEffect(cachedCurseEffects, seed);
+    }
+
+    private static List<Holder<MobEffect>> resolveEffects(List<Identifier> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+
+        List<Holder<MobEffect>> effects = new ArrayList<>(ids.size());
+
+        for (Identifier id : ids) {
+            if (id == null) {
+                continue;
+            }
+
+            BuiltInRegistries.MOB_EFFECT.get(id).ifPresent(effects::add);
+        }
+
+        return List.copyOf(effects);
+    }
+
     private static Holder<MobEffect> pickEffect(List<Holder<MobEffect>> effects, long seed) {
-        return effects.get(new Random(seed).nextInt(effects.size()));
+        return effects.isEmpty() ? null : effects.get(new Random(seed).nextInt(effects.size()));
     }
 
     public static Set<Identifier> getIds() {

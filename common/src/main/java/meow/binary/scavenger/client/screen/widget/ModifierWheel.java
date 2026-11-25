@@ -139,7 +139,7 @@ public class ModifierWheel extends AbstractWidget {
 
     public void refreshModifiers() {
         List<Identifier> filteredModifiers = new ArrayList<>(Modifiers.getIds().stream()
-                .filter(id -> !Scavenger.CONFIG.gameplay.modifierBlacklist.contains(id.toString()))
+                .filter(id -> !Scavenger.CONFIG.gameplay.modifierBlacklist.contains(id))
                 .toList());
 
         if (screen.getChosenItem() == Items.DRAGON_EGG) {
