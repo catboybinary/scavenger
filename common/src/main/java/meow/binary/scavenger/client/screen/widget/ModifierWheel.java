@@ -220,14 +220,17 @@ public class ModifierWheel extends AbstractWidget {
             Component description = Modifiers.getDescription(modifier);
 
 
+            guiGraphics.pose().pushMatrix();
+            guiGraphics.pose().translate(- font.width(name) / 2f, 11);
             guiGraphics.text(
                     font,
                     name,
-                     - font.width(name) / 2,
-                    11,
+                     0,
+                    0,
                     0xff491825,
                     false
             );
+            guiGraphics.pose().popMatrix();
 
             guiGraphics.pose().pushMatrix();
             guiGraphics.pose().translate(

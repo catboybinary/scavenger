@@ -30,14 +30,7 @@ public class GameRendererMixin {
     @Final
     private CrossFrameResourcePool resourcePool;
 
-    @Inject(
-            method = "render",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lcom/mojang/blaze3d/resource/CrossFrameResourcePool;endFrame()V",
-                    shift = At.Shift.BEFORE
-            )
-    )
+    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/resource/CrossFrameResourcePool;endFrame()V", shift = At.Shift.BEFORE))
     private void scavenger$applyNoirToScreen(CallbackInfo ci) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || !ClientScavengerData.is(Modifiers.NOIR)) {
