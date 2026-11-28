@@ -1,28 +1,20 @@
 package meow.binary.scavenger.client.screen.widget;
 
+import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.BlendFactor;
-import it.hurts.shatterbyte.shatterlib.ShatterLib;
 import it.hurts.shatterbyte.shatterlib.client.animation.Tween;
 import it.hurts.shatterbyte.shatterlib.client.animation.easing.EaseType;
 import it.hurts.shatterbyte.shatterlib.client.animation.easing.TransitionType;
 import it.hurts.shatterbyte.shatterlib.client.particle.UIParticle;
-import it.hurts.shatterbyte.shatterlib.platform.ShatterLibPlatform;
-import it.hurts.shatterbyte.shatterlib.platform.ShatterLibServices;
 import it.hurts.shatterbyte.shatterlib.util.AnimationUtils;
-import it.hurts.shatterbyte.shatterlib.util.RenderUtils;
 import it.hurts.shatterbyte.shatterlib.util.ShatterColor;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.client.particle.StarUIParticle;
 import meow.binary.scavenger.client.screen.ScavengerWorldCreateScreen;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.NonNullList;
@@ -30,22 +22,19 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.joml.Vector2f;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-public class ItemWheel extends AbstractWidget {
+public class ItemWheel extends AbstractWheel {
     public static final Identifier WHEEL_METAL = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/wheel_metal.png");
     public static final Identifier WHEEL_WOOD = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/wheel_wood.png");
     public static final Identifier WHEEL_TR_LEFT = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/wheel_tr_left.png");
@@ -61,37 +50,10 @@ public class ItemWheel extends AbstractWidget {
     boolean shouldPlaySound;
     private int lastSegment = -1;
 
-    public void setxOffset(float xOffset) {
-        this.xOffset = xOffset;
-    }
-
-    private float xOffset = 0;
-    private float yOffset = 0;
-
-    final ScavengerWorldCreateScreen screen;
-
-    public boolean isDone;
-    private boolean rolling;
-
-    public void setDarken(float darken) {
-        this.darken = darken;
-    }
-
-    float darken = 0;
-
-    Random confettiRandom = new Random();
-    Random sparkleRandom = new Random();
     NonNullList<Item> items = NonNullList.withSize(8, Items.BARRIER);
-    Tween rotationTween = Tween.create();
-    float rotation;
-
-    Tween scaleTween = Tween.create();
-
-    private float itemScale = 0f;
 
     public ItemWheel(int x, int y, int width, int height, ScavengerWorldCreateScreen screen) {
-        super(x, y, width, height, Component.empty());
-        this.screen = screen;
+        super(x, y, width, height, screen);
         Set<Item> configuredItems;
         if (Scavenger.CONFIG.gameplay.rollableItems == null) {
             configuredItems = Set.of();
@@ -181,32 +143,42 @@ public class ItemWheel extends AbstractWidget {
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 2f));
         }
 
-        if (itemScale > 0.05) {
-            Font font = Minecraft.getInstance().font;
-            ItemStack stack = this.getCurrentItem().getDefaultInstance();
-            guiGraphics.pose().translate(this.width / 2f + this.getX(), this.height / 2f + this.getY());
-            guiGraphics.pose().scale(itemScale);
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/shadow.png"), -16, -16, 0, 0, 32, 32, 32, 32, 0xffffffff);
-            guiGraphics.item(stack, -8, -8);
-            Component name = stack.getStyledHoverName();
-            List<FormattedCharSequence> list = font.split(name, 192/2);
-            guiGraphics.pose().scale(0.5f);
-            int y = 20;
-            for (FormattedCharSequence sequence : list) {
-                guiGraphics.text(font, sequence, -font.width(sequence)/2, y, 0xffffffff, true);
-                y+=10;
-            }
-        }
+        renderReveal(guiGraphics);
 
         guiGraphics.pose().popMatrix();
     }
 
     @Override
-    protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput) {
-
+    protected void configureSpinTween(Tween tween) {
+        tween.setTransitionType(TransitionType.QUART);
+        tween.setEase(EaseType.EASE_OUT);
+        tween.tweenMethod(this::setRotation, rotation, rotation + screen.random.nextFloat((float) (Math.PI * 8), (float) (Math.PI * 10)), Scavenger.CONFIG.wheels.itemRollTime);
+        tween.tweenRunnable(() -> Minecraft.getInstance().submit(this::finishSpin));
+        tween.tweenMethod(this::setDarken, 0f, 1f, 0.4d).setEaseType(EaseType.EASE_IN_OUT).setTransitionType(TransitionType.SINE);
     }
 
-    private void setRotation(float value) {
+    @Override
+    protected void clearSelection() {
+        screen.setChosenItem(Items.AIR);
+    }
+
+    @Override
+    protected void applySelection() {
+        screen.setChosenItem(getCurrentItem());
+    }
+
+    @Override
+    protected ItemStack getCurrentEntryStack() {
+        return getCurrentItem().getDefaultInstance();
+    }
+
+    @Override
+    protected Component getCurrentEntryName() {
+        return getCurrentEntryStack().getStyledHoverName();
+    }
+
+    @Override
+    public void setRotation(float value) {
         float fullRotation = (float) (value % (Math.PI * 2d));
         if (fullRotation < 0) fullRotation += (float)(Math.PI * 2d);
 
@@ -267,95 +239,5 @@ public class ItemWheel extends AbstractWidget {
         }
 
         return Items.AIR;
-    }
-
-    private void finish() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f));
-        this.isDone = true;
-        this.rolling = false;
-        this.screen.setChosenItem(this.getCurrentItem());
-
-        if (!Scavenger.CONFIG.wheels.removeItemReveal) {
-            this.revealItem();
-        }
-
-//        for (int i = 0; i < 100; i++) {
-//            float direction = confettiRandom.nextFloat(-1f, 1f);
-//            StarUIParticle particle = new StarUIParticle(
-//                    confettiRandom.nextFloat(0.15f, 0.45f), confettiRandom.nextInt(35, 55),
-//                    this.getX() + this.width / 2f + confettiRandom.nextInt(-30, 31),
-//                    this.getY() + this.height / 2f + confettiRandom.nextInt(-30, 31),
-//                    UIParticle.Layer.SCREEN, 0
-//            );
-//
-//            ShatterColor color = ShatterColor.fromHSV(0.12f + 0.05f * confettiRandom.nextFloat(), 0.35f, 1f, 1f);
-//
-//            particle.getTransform().setSize(new Vector2f(1, 1).mul(confettiRandom.nextFloat(0.9f, 1.35f)));
-//            particle.getTransform().setRoll(confettiRandom.nextFloat(-12f, 12f));
-//            particle.setFriction(confettiRandom.nextFloat(0.005f, 0.015f));
-//            particle.setRollVelocity(confettiRandom.nextFloat(-0.15f, 0.15f));
-//            particle.setDirection(direction, confettiRandom.nextFloat(-0.2f, 0.2f));
-//            particle.setColors(color, color, color.multiply(1f, 1f, 1f, 0f));
-//            particle.setScreen(this.screen);
-//            particle.getTransform().updateOldValues();
-//            particle.instantiate();
-//        }
-    }
-
-    private void revealItem() {
-        scaleTween.kill();
-        scaleTween = Tween.create();
-        scaleTween.setTransitionType(TransitionType.CUBIC);
-        scaleTween.tweenMethod(this::setItemScale, 0f, 3f, 0.75d).setEaseType(EaseType.EASE_OUT);
-        scaleTween.tweenInterval(1);
-        scaleTween.tweenMethod(this::setItemScale, 3f, 0f, 0.75).setEaseType(EaseType.EASE_IN);
-        scaleTween.start();
-    }
-
-    @Override
-    public void onClick(MouseButtonEvent event, boolean isDoubleClick) {
-        super.onClick(event, isDoubleClick);
-        this.trySpin();
-    }
-
-    public boolean trySpin() {
-        if ((isDone || rolling) && !ShatterLibServices.platform().isDevelopmentEnvironment()) {
-            return false;
-        }
-
-        isDone = false;
-        rolling = true;
-        darken = 0f;
-        scaleTween.kill();
-        scaleTween = Tween.create();
-        scaleTween.tweenMethod(this::setItemScale, 0f, 0f, 0);
-        scaleTween.start();
-        this.screen.setChosenItem(Items.AIR);
-
-        rotationTween.kill();
-        rotationTween = Tween.create();
-        rotationTween.setTransitionType(TransitionType.QUART);
-        rotationTween.setEase(EaseType.EASE_OUT);
-        rotationTween.tweenMethod(this::setRotation, rotation, rotation + screen.random.nextFloat((float) (Math.PI * 8), (float) (Math.PI * 10)), Scavenger.CONFIG.wheels.itemRollTime);
-        rotationTween.tweenRunnable(() -> Minecraft.getInstance().submit(this::finish));
-        rotationTween.tweenMethod(this::setDarken, 0f, 1f, 0.4d).setEaseType(EaseType.EASE_IN_OUT).setTransitionType(TransitionType.SINE);
-        rotationTween.start();
-        return true;
-    }
-
-    public float getyOffset() {
-        return yOffset;
-    }
-
-    public void setyOffset(float yOffset) {
-        this.yOffset = yOffset;
-    }
-
-    public float getItemScale() {
-        return itemScale;
-    }
-
-    public void setItemScale(float itemScale) {
-        this.itemScale = itemScale;
     }
 }

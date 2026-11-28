@@ -5,7 +5,10 @@ import it.hurts.shatterbyte.shatterlib.client.animation.easing.EaseType;
 import it.hurts.shatterbyte.shatterlib.client.animation.easing.TransitionType;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.client.WorldSeedReader;
+import meow.binary.scavenger.client.screen.widget.AbstractWheel;
+import meow.binary.scavenger.client.screen.widget.AdvancementWheel;
 import meow.binary.scavenger.client.screen.widget.ItemWheel;
+import meow.binary.scavenger.client.screen.widget.MobWheel;
 import meow.binary.scavenger.client.screen.widget.ModifierWheel;
 import meow.binary.scavenger.mixin.CreateWorldScreenAccessor;
 import meow.binary.scavenger.registry.Modifiers;
@@ -59,14 +62,30 @@ public class ScavengerWorldCreateScreen extends Screen {
 
     private Tween widgetTween = Tween.create();
 
-    private ItemWheel itemWheel;
+    private AbstractWheel firstWheel;
     private ModifierWheel modifierWheel;
+    private WheelStage stage = WheelStage.CHOOSE_WHEEL;
 
     public final Random random;
 
     public Button nextWidget;
     public Button createWidget;
     public Button manualWidget;
+    public Button itemWheelButton;
+    public Button advancementWheelButton;
+    public Button mobWheelButton;
+
+    private enum WheelStage {
+        CHOOSE_WHEEL,
+        FIRST_WHEEL,
+        MODIFIER_WHEEL
+    }
+
+    private enum FirstWheelType {
+        ITEM,
+        ADVANCEMENT,
+        MOB
+    }
 
     public ScavengerWorldCreateScreen(CreateWorldScreen createWorldScreen, Minecraft minecraft) {
         this(createWorldScreen, minecraft, Items.AIR, Modifiers.NONE.getId(), null, false);
@@ -82,8 +101,19 @@ public class ScavengerWorldCreateScreen extends Screen {
         this.autoCreateWorldName = autoCreateWorldName;
         this.random = new Random(createWorldScreen.getUiState().getSettings().options().seed());
 
-        itemWheel = new ItemWheel(this.width/2-105, this.height/2-105, 210, 210, this);
         modifierWheel = new ModifierWheel(this.width/2-100, this.height/2-88, 200, 176, this);
+
+        itemWheelButton = Button.builder(Component.translatable("scavenger.wheel.item"), button -> this.chooseFirstWheel(FirstWheelType.ITEM))
+                .size(120, 20)
+                .build();
+
+        advancementWheelButton = Button.builder(Component.translatable("scavenger.wheel.advancement"), button -> this.chooseFirstWheel(FirstWheelType.ADVANCEMENT))
+                .size(120, 20)
+                .build();
+
+        mobWheelButton = Button.builder(Component.translatable("scavenger.wheel.mob"), button -> this.chooseFirstWheel(FirstWheelType.MOB))
+                .size(120, 20)
+                .build();
 
         boolean skip = Scavenger.CONFIG.gameplay.skipModifierWheel;
 
@@ -98,7 +128,7 @@ public class ScavengerWorldCreateScreen extends Screen {
                     widgetTween.kill();
                     widgetTween = Tween.create();
                     widgetTween.setTransitionType(TransitionType.CUBIC);
-                    widgetTween.tweenMethod(itemWheel::setyOffset, 0f, this.height+0f, 0.66).setEaseType(EaseType.EASE_IN);
+                    widgetTween.tweenMethod(firstWheel::setyOffset, 0f, this.height+0f, 0.66).setEaseType(EaseType.EASE_IN);
                     widgetTween.tweenRunnable(() -> {
                         modifierWheel.refreshModifiers();
                         if (modifierWheel.getModifierCount() < 2) {
@@ -106,8 +136,9 @@ public class ScavengerWorldCreateScreen extends Screen {
                             return;
                         }
 
-                        this.removeWidget(itemWheel);
-                        itemWheel = null;
+                        this.removeWidget(firstWheel);
+                        firstWheel = null;
+                        stage = WheelStage.MODIFIER_WHEEL;
 
                         modifierWheel.setyOffset(this.height/2f+72);
                         this.rebuildWidgets();
@@ -134,22 +165,36 @@ public class ScavengerWorldCreateScreen extends Screen {
 
     @Override
     protected void init() {
-        if (itemWheel != null) {
-            itemWheel.setPosition(this.width / 2 - 105, this.height / 2 - 105);
-            this.addRenderableWidget(itemWheel);
-            int btnsCenterX = this.width / 2 + Scavenger.CONFIG.misc.menuButtonsXOffset;
-            nextWidget.setPosition(btnsCenterX + 2, this.height - 24);
-            this.addRenderableWidget(nextWidget);
-            manualWidget.setPosition(btnsCenterX - 82, this.height - 24);
-        } else {
-            modifierWheel.setPosition(this.width / 2 - 100, this.height / 2 - 88);
-            this.addRenderableWidget(modifierWheel);
-            int btnsCenterX = this.width / 2 + Scavenger.CONFIG.misc.menuButtonsXOffset;
-            createWidget.setPosition(btnsCenterX + 2, this.height - 24);
-            this.addRenderableWidget(createWidget);
-            manualWidget.setPosition(btnsCenterX - 82, this.height - 24);
+        int btnsCenterX = this.width / 2 + Scavenger.CONFIG.misc.menuButtonsXOffset;
+
+        switch (stage) {
+            case CHOOSE_WHEEL -> {
+                int buttonWidth = 120;
+                int gap = 8;
+                int startX = (this.width - (buttonWidth * 3 + gap * 2)) / 2;
+                int y = this.height / 2 - 10;
+                itemWheelButton.setPosition(startX, y);
+                advancementWheelButton.setPosition(startX + buttonWidth + gap, y);
+                mobWheelButton.setPosition(startX + (buttonWidth + gap) * 2, y);
+                this.addRenderableWidget(itemWheelButton);
+                this.addRenderableWidget(advancementWheelButton);
+                this.addRenderableWidget(mobWheelButton);
+            }
+            case FIRST_WHEEL -> {
+                centerFirstWheel();
+                this.addRenderableWidget(firstWheel);
+                nextWidget.setPosition(btnsCenterX + 2, this.height - 24);
+                this.addRenderableWidget(nextWidget);
+            }
+            case MODIFIER_WHEEL -> {
+                modifierWheel.setPosition(this.width / 2 - 100, this.height / 2 - 88);
+                this.addRenderableWidget(modifierWheel);
+                createWidget.setPosition(btnsCenterX + 2, this.height - 24);
+                this.addRenderableWidget(createWidget);
+            }
         }
 
+        manualWidget.setPosition(btnsCenterX - 82, this.height - 24);
         this.addRenderableWidget(manualWidget);
 
         if (autoCreateOnInit) {
@@ -160,6 +205,33 @@ public class ScavengerWorldCreateScreen extends Screen {
         }
     }
 
+    private void chooseFirstWheel(FirstWheelType type) {
+        if (stage != WheelStage.CHOOSE_WHEEL) {
+            return;
+        }
+
+        firstWheel = switch (type) {
+            case ITEM -> new ItemWheel(0, 0, 210, 210, this);
+            case ADVANCEMENT -> new AdvancementWheel(0, 0, this);
+            case MOB -> new MobWheel(0, 0, this);
+        };
+        stage = WheelStage.FIRST_WHEEL;
+
+        centerFirstWheel();
+        this.rebuildWidgets();
+    }
+
+    private void centerFirstWheel() {
+        if (firstWheel == null) {
+            return;
+        }
+
+        firstWheel.setPosition(
+                (this.width - firstWheel.getWidth()) / 2,
+                (this.height - firstWheel.getHeight()) / 2
+        );
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean isDoubleClick) {
         boolean handled = super.mouseClicked(event, isDoubleClick);
@@ -167,20 +239,20 @@ public class ScavengerWorldCreateScreen extends Screen {
             return handled;
         }
 
-        if (itemWheel != null) {
-            return itemWheel.trySpin();
-        }
-
-        if (modifierWheel != null) {
-            return modifierWheel.trySpin();
-        }
-
-        return false;
+        return switch (stage) {
+            case FIRST_WHEEL -> firstWheel != null && firstWheel.trySpin();
+            case MODIFIER_WHEEL -> modifierWheel.trySpin();
+            case CHOOSE_WHEEL -> false;
+        };
     }
 
     public void setChosenItem(Item item) {
         this.chosenItem = item;
-        nextWidget.active = !chosenItem.equals(Items.AIR);
+        this.setFirstWheelReady(!chosenItem.equals(Items.AIR));
+    }
+
+    public void setFirstWheelReady(boolean ready) {
+        nextWidget.active = ready;
     }
 
     public void setChosenModifier(Identifier modifier) {
