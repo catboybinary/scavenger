@@ -124,13 +124,21 @@ public abstract class AbstractWheel extends AbstractWidget {
 
     public abstract void setRotation(float rotation);
 
+    /**
+     * Whether the floating icon/name popup should be shown when a spin finishes. Wheels without a
+     * single item-like entry (such as the modifier wheel) can disable it.
+     */
+    protected boolean shouldRevealEntry() {
+        return !Scavenger.CONFIG.wheels.removeItemReveal;
+    }
+
     protected void finishSpin() {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f));
         isDone = true;
         rolling = false;
         applySelection();
 
-        if (!Scavenger.CONFIG.wheels.removeItemReveal) {
+        if (shouldRevealEntry()) {
             revealEntry();
         }
     }

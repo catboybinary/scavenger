@@ -4,7 +4,6 @@ import it.hurts.shatterbyte.shatterlib.client.animation.Tween;
 import it.hurts.shatterbyte.shatterlib.client.animation.easing.EaseType;
 import it.hurts.shatterbyte.shatterlib.client.animation.easing.TransitionType;
 import it.hurts.shatterbyte.shatterlib.client.particle.UIParticle;
-import it.hurts.shatterbyte.shatterlib.platform.ShatterLibServices;
 import it.hurts.shatterbyte.shatterlib.util.ShatterColor;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.client.particle.StarUIParticle;
@@ -14,23 +13,20 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.joml.Vector2f;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
-public class ModifierWheel extends AbstractWidget {
+public class ModifierWheel extends AbstractWheel {
     public static final Identifier SEPARATOR = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/separator.png");
     public static final Identifier MACHINE = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/machine.png");
     public static final Identifier MACHINE_BG = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/machine_bg.png");
@@ -42,9 +38,44 @@ public class ModifierWheel extends AbstractWidget {
     private List<Identifier> modifiers = List.of();
     private List<Identifier> modifiersReversed = List.of();
 
-    private boolean isDone;
-    private boolean rolling;
+    boolean shouldPlaySound;
+    int lastSegment = -1;
+    Tween finishingTween = Tween.create();
 
+    public ModifierWheel(int x, int y, int width, int height, ScavengerWorldCreateScreen screen) {
+        super(x, y, width, height, screen);
+        this.refreshModifiers();
+    }
+
+    public void refreshModifiers() {
+        List<Identifier> filteredModifiers = new ArrayList<>(Modifiers.getIds().stream()
+                .filter(id -> !Scavenger.CONFIG.gameplay.modifierBlacklist.contains(id))
+                .toList());
+
+        if (screen.getChosenItem() == Items.DRAGON_EGG) {
+            filteredModifiers.remove(Modifiers.TWICE.getId());
+            filteredModifiers.remove(Modifiers.THRICE.getId());
+        }
+
+        this.modifiers = List.copyOf(filteredModifiers);
+        this.modifiersReversed = modifiers.reversed();
+        this.lastSegment = -1;
+        this.rotation = 0.5f;
+    }
+
+    public int getModifierCount() {
+        return modifiers.size();
+    }
+
+    public Identifier getSingleModifierOrNone() {
+        if (modifiers.size() == 1) {
+            return modifiers.getFirst();
+        }
+
+        return Modifiers.NONE.getId();
+    }
+
+    @Override
     public void setRotation(float rotation) {
         int count = modifiers.size();
 
@@ -116,55 +147,6 @@ public class ModifierWheel extends AbstractWidget {
         }
     }
 
-    boolean shouldPlaySound;
-    float rotation = 0.5f;
-    int lastSegment = -1;
-    Random sparkleRandom = new Random();
-    Tween rotationTween = Tween.create();
-    Tween finishingTween = Tween.create();
-
-    final ScavengerWorldCreateScreen screen;
-    float xOffset;
-    private float yOffset;
-
-    public void setxOffset(float xOffset) {
-        this.xOffset = xOffset;
-    }
-
-    public ModifierWheel(int x, int y, int width, int height, ScavengerWorldCreateScreen screen) {
-        super(x, y, width, height, Component.empty());
-        this.screen = screen;
-        this.refreshModifiers();
-    }
-
-    public void refreshModifiers() {
-        List<Identifier> filteredModifiers = new ArrayList<>(Modifiers.getIds().stream()
-                .filter(id -> !Scavenger.CONFIG.gameplay.modifierBlacklist.contains(id))
-                .toList());
-
-        if (screen.getChosenItem() == Items.DRAGON_EGG) {
-            filteredModifiers.remove(Modifiers.TWICE.getId());
-            filteredModifiers.remove(Modifiers.THRICE.getId());
-        }
-
-        this.modifiers = List.copyOf(filteredModifiers);
-        this.modifiersReversed = modifiers.reversed();
-        this.lastSegment = -1;
-        this.rotation = 0.5f;
-    }
-
-    public int getModifierCount() {
-        return modifiers.size();
-    }
-
-    public Identifier getSingleModifierOrNone() {
-        if (modifiers.size() == 1) {
-            return modifiers.getFirst();
-        }
-
-        return Modifiers.NONE.getId();
-    }
-
     @Override
     protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         Font font = Minecraft.getInstance().font;
@@ -226,8 +208,8 @@ public class ModifierWheel extends AbstractWidget {
                     font,
                     name,
                      0,
-                    0,
-                    0xff491825,
+                     0,
+                     0xff491825,
                     false
             );
             guiGraphics.pose().popMatrix();
@@ -307,12 +289,47 @@ public class ModifierWheel extends AbstractWidget {
         }
     }
 
-    private void finish() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f));
-        this.isDone = true;
-        this.rolling = false;
-        this.screen.setChosenModifier(this.getCurrentModifier());
-        this.screen.createWidget.active = true;
+    @Override
+    protected void configureSpinTween(Tween tween) {
+        finishingTween.kill();
+        tween.setTransitionType(TransitionType.QUAD);
+        tween.setEase(EaseType.EASE_OUT);
+        tween.tweenMethod(this::setRotation, rotation, rotation + screen.random.nextFloat(16, modifiers.size()+16), Scavenger.CONFIG.wheels.modifierRollTime+0.05d);
+        tween.parallel().tweenRunnable(() -> {
+            tween.kill();
+            finishingTween.kill();
+            finishingTween = Tween.create();
+            finishingTween.setTransitionType(TransitionType.BACK);
+            finishingTween.setEase(EaseType.EASE_OUT);
+            finishingTween.tweenRunnable(() -> Minecraft.getInstance().submit(this::finishSpin));
+            finishingTween.tweenMethod(this::setRotation, rotation, Mth.floor(rotation)+0.5f, 0.5d);
+            finishingTween.start();
+        }).setDelay(Scavenger.CONFIG.wheels.modifierRollTime);
+    }
+
+    @Override
+    protected void clearSelection() {
+        screen.createWidget.active = false;
+    }
+
+    @Override
+    protected void applySelection() {
+        screen.setChosenModifier(getCurrentModifier());
+    }
+
+    @Override
+    protected boolean shouldRevealEntry() {
+        return false;
+    }
+
+    @Override
+    protected ItemStack getCurrentEntryStack() {
+        return ItemStack.EMPTY;
+    }
+
+    @Override
+    protected Component getCurrentEntryName() {
+        return Modifiers.getName(getCurrentModifier());
     }
 
     private Identifier getCurrentModifier() {
@@ -322,58 +339,5 @@ public class ModifierWheel extends AbstractWidget {
         }
 
         return Modifiers.NONE.getId();
-    }
-
-    public void spin() {
-        rotationTween.kill();
-        finishingTween.kill();
-        rotationTween = Tween.create();
-        rotationTween.setTransitionType(TransitionType.QUAD);
-        rotationTween.setEase(EaseType.EASE_OUT);
-        rotationTween.tweenMethod(this::setRotation, rotation, rotation + screen.random.nextFloat(16, modifiers.size()+16), Scavenger.CONFIG.wheels.modifierRollTime+0.05d);
-        rotationTween.parallel().tweenRunnable(() -> {
-            rotationTween.kill();
-            finishingTween.kill();
-            finishingTween = Tween.create();
-            finishingTween.setTransitionType(TransitionType.BACK);
-            finishingTween.setEase(EaseType.EASE_OUT);
-            finishingTween.tweenRunnable(() -> Minecraft.getInstance().submit(this::finish));
-            finishingTween.tweenMethod(this::setRotation, rotation, Mth.floor(rotation)+0.5f, 0.5d);
-            finishingTween.start();
-        }).setDelay(Scavenger.CONFIG.wheels.modifierRollTime);
-        //rotationTween.tweenMethod(this::setDarken, 0f, 1f, 0.4d).setEaseType(EaseType.EASE_IN_OUT).setTransitionType(TransitionType.SINE);
-        rotationTween.start();
-    }
-
-    @Override
-    public void onClick(MouseButtonEvent event, boolean isDoubleClick) {
-        super.onClick(event, isDoubleClick);
-        this.trySpin();
-    }
-
-    public boolean trySpin() {
-        if ((isDone || rolling) && !ShatterLibServices.platform().isDevelopmentEnvironment()) {
-            return false;
-        }
-
-        isDone = false;
-        screen.createWidget.active = false;
-        rolling = true;
-
-        this.spin();
-        return true;
-    }
-
-    @Override
-    protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput) {
-
-    }
-
-    public float getyOffset() {
-        return yOffset;
-    }
-
-    public void setyOffset(float yOffset) {
-        this.yOffset = yOffset;
     }
 }
