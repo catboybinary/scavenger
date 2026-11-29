@@ -10,12 +10,14 @@ import meow.binary.scavenger.client.screen.widget.AdvancementWheel;
 import meow.binary.scavenger.client.screen.widget.ItemWheel;
 import meow.binary.scavenger.client.screen.widget.MobWheel;
 import meow.binary.scavenger.client.screen.widget.ModifierWheel;
+import meow.binary.scavenger.data.ScavengerSavedData;
 import meow.binary.scavenger.mixin.CreateWorldScreenAccessor;
 import meow.binary.scavenger.registry.Modifiers;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -56,10 +58,16 @@ public class ScavengerWorldCreateScreen extends Screen {
 
     private final CreateWorldScreen createWorldScreen;
     private final Minecraft minecraft;
+
+    private ScavengerSavedData.GameType gameType = ScavengerSavedData.GameType.ITEM;
     private Item chosenItem = Items.AIR;
+    private Identifier chosenAdvancement = Identifier.parse("minecraft:story/root");
+    private Identifier chosenMob = Identifier.parse("minecraft:pig");
+
     private Identifier chosenModifier = Modifiers.NONE.getId();
     private final boolean autoCreateOnInit;
-    private final Item autoCreateItem;
+    private final ScavengerSavedData.GameType autoCreateGameType;
+    private final Identifier autoCreateTarget;
     private final Identifier autoCreateModifier;
     private final String autoCreateWorldName;
 
@@ -84,37 +92,34 @@ public class ScavengerWorldCreateScreen extends Screen {
         MODIFIER_WHEEL
     }
 
-    private enum FirstWheelType {
-        ITEM,
-        ADVANCEMENT,
-        MOB
-    }
-
     public ScavengerWorldCreateScreen(CreateWorldScreen createWorldScreen, Minecraft minecraft) {
-        this(createWorldScreen, minecraft, Items.AIR, Modifiers.NONE.getId(), null, false);
+        this(createWorldScreen, minecraft, ScavengerSavedData.GameType.ITEM, null, Modifiers.NONE.getId(), null, false);
     }
 
-    public ScavengerWorldCreateScreen(CreateWorldScreen createWorldScreen, Minecraft minecraft, Item autoCreateItem, Identifier autoCreateModifier, String autoCreateWorldName, boolean autoCreateOnInit) {
+    public ScavengerWorldCreateScreen(CreateWorldScreen createWorldScreen, Minecraft minecraft,
+                                      ScavengerSavedData.GameType autoCreateGameType, Identifier autoCreateTarget,
+                                      Identifier autoCreateModifier, String autoCreateWorldName, boolean autoCreateOnInit) {
         super(Component.empty());
         this.createWorldScreen = createWorldScreen;
         this.minecraft = minecraft;
         this.autoCreateOnInit = autoCreateOnInit;
-        this.autoCreateItem = autoCreateItem;
+        this.autoCreateGameType = autoCreateGameType == null ? ScavengerSavedData.GameType.ITEM : autoCreateGameType;
+        this.autoCreateTarget = autoCreateTarget;
         this.autoCreateModifier = autoCreateModifier;
         this.autoCreateWorldName = autoCreateWorldName;
         this.random = new Random(createWorldScreen.getUiState().getSettings().options().seed());
 
         modifierWheel = new ModifierWheel(this.width/2-100, this.height/2-88, 200, 176, this);
 
-        itemWheelButton = Button.builder(Component.translatable("scavenger.wheel.item"), button -> this.chooseFirstWheel(FirstWheelType.ITEM))
+        itemWheelButton = Button.builder(Component.translatable("scavenger.wheel.item"), button -> this.chooseFirstWheel(ScavengerSavedData.GameType.ITEM))
                 .size(120, 20)
                 .build();
 
-        advancementWheelButton = Button.builder(Component.translatable("scavenger.wheel.advancement"), button -> this.chooseFirstWheel(FirstWheelType.ADVANCEMENT))
+        advancementWheelButton = Button.builder(Component.translatable("scavenger.wheel.advancement"), button -> this.chooseFirstWheel(ScavengerSavedData.GameType.ADVANCEMENT))
                 .size(120, 20)
                 .build();
 
-        mobWheelButton = Button.builder(Component.translatable("scavenger.wheel.mob"), button -> this.chooseFirstWheel(FirstWheelType.MOB))
+        mobWheelButton = Button.builder(Component.translatable("scavenger.wheel.mob"), button -> this.chooseFirstWheel(ScavengerSavedData.GameType.MOB))
                 .size(120, 20)
                 .build();
 
@@ -204,11 +209,20 @@ public class ScavengerWorldCreateScreen extends Screen {
             if (autoCreateWorldName != null && !autoCreateWorldName.isBlank()) {
                 this.createWorldScreen.getUiState().setName(autoCreateWorldName);
             }
-            this.minecraft.submit(() -> this.createWorld(autoCreateItem, autoCreateModifier));
+            this.gameType = this.autoCreateGameType;
+            if (this.autoCreateTarget != null) {
+                switch (this.autoCreateGameType) {
+                    case ITEM -> this.chosenItem = BuiltInRegistries.ITEM.getValue(this.autoCreateTarget);
+                    case MOB -> this.chosenMob = this.autoCreateTarget;
+                    case ADVANCEMENT -> this.chosenAdvancement = this.autoCreateTarget;
+                }
+            }
+            this.chosenModifier = this.autoCreateModifier;
+            this.minecraft.submit(() -> this.createWorld());
         }
     }
 
-    private void chooseFirstWheel(FirstWheelType type) {
+    private void chooseFirstWheel(ScavengerSavedData.GameType type) {
         if (stage != WheelStage.CHOOSE_WHEEL) {
             return;
         }
@@ -218,6 +232,8 @@ public class ScavengerWorldCreateScreen extends Screen {
             case ADVANCEMENT -> new AdvancementWheel(0, 0, this);
             case MOB -> new MobWheel(0, 0, this);
         };
+        this.gameType = type;
+
         stage = WheelStage.FIRST_WHEEL;
 
         centerFirstWheel();
@@ -254,6 +270,16 @@ public class ScavengerWorldCreateScreen extends Screen {
         this.setFirstWheelReady(!chosenItem.equals(Items.AIR));
     }
 
+    public void setChosenMob(Identifier mob) {
+        this.chosenMob = mob;
+        this.setFirstWheelReady(mob != null);
+    }
+
+    public void setChosenAdvancement(Identifier advancement) {
+        this.chosenAdvancement = advancement;
+        this.setFirstWheelReady(advancement != null);
+    }
+
     public void setFirstWheelReady(boolean ready) {
         nextWidget.active = ready;
     }
@@ -265,6 +291,18 @@ public class ScavengerWorldCreateScreen extends Screen {
 
     public Item getChosenItem() {
         return this.chosenItem;
+    }
+
+    public Identifier getChosenMob() {
+        return this.chosenMob;
+    }
+
+    public Identifier getChosenAdvancement() {
+        return this.chosenAdvancement;
+    }
+
+    public ScavengerSavedData.GameType getGameType() {
+        return this.gameType;
     }
 
     public Identifier getChosenModifier() {
@@ -284,7 +322,10 @@ public class ScavengerWorldCreateScreen extends Screen {
         this.chosenItem = item;
         this.chosenModifier = modifier;
 
+        Scavenger.TEMP_DATA.gameType = this.gameType;
         Scavenger.TEMP_DATA.item = item;
+        Scavenger.TEMP_DATA.mob = this.chosenMob;
+        Scavenger.TEMP_DATA.advancement = this.chosenAdvancement;
         Scavenger.TEMP_DATA.modifier = modifier;
 
         if (modifier.equals(Modifiers.DEJAVU.getId())) {
@@ -307,9 +348,9 @@ public class ScavengerWorldCreateScreen extends Screen {
         return creatingVanillaWorld;
     }
 
-    public static void queueRestart(Minecraft minecraft, Item item, Identifier modifier) {
+    public static void queueRestart(Minecraft minecraft, ScavengerSavedData.GameType gameType, Identifier targetId, Identifier modifier) {
         boolean hardcore = minecraft.getSingleplayerServer() != null && minecraft.getSingleplayerServer().isHardcore();
-        pendingRestart = new PendingRestart(item, modifier, getRestartWorldName(minecraft), hardcore);
+        pendingRestart = new PendingRestart(gameType, targetId, modifier, getRestartWorldName(minecraft), hardcore);
     }
 
     public static void launchPendingRestart(Minecraft minecraft) {
@@ -418,6 +459,7 @@ public class ScavengerWorldCreateScreen extends Screen {
         }
     }
 
-    public record PendingRestart(Item item, Identifier modifier, String worldName, boolean hardcore) {
+    public record PendingRestart(ScavengerSavedData.GameType gameType, Identifier targetId, Identifier modifier,
+                                 String worldName, boolean hardcore) {
     }
 }

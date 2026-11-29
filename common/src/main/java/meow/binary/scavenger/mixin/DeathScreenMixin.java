@@ -30,7 +30,7 @@ public abstract class DeathScreenMixin {
 
         Screen screen = (Screen) (Object) this;
         this.scavenger$restartButton = Button.builder(Component.translatable("scavenger.restart_run"), button -> {
-                    ScavengerWorldCreateScreen.queueRestart(Minecraft.getInstance(), ClientScavengerData.item, ClientScavengerData.modifier);
+                    ScavengerWorldCreateScreen.queueRestart(Minecraft.getInstance(), ClientScavengerData.gameType, ClientScavengerData.getTargetId(), ClientScavengerData.modifier);
                     ((DeathScreenInvoker) this).scavenger$exitToTitleScreen();
                 })
                 .bounds(screen.width / 2 - 100, screen.height / 4 + 120, 200, 20)

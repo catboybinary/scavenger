@@ -7,6 +7,8 @@
   "scavenger.wheel.mob": "Mob Wheel",
   "scavenger.victory": "Victory!",
   "scavenger.victory.item_label": "Item:",
+  "scavenger.victory.advancement_label": "Advancement:",
+  "scavenger.victory.mob_label": "Mob:",
   "scavenger.victory.time_label": "Time:",
   "scavenger.victory.modifier_label": "Modifier:",
   "scavenger.victory.seed": "Seed: %s",

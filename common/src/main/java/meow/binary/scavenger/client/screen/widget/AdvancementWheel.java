@@ -20,8 +20,10 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.joml.Vector2f;
 
 import java.util.ArrayList;
@@ -49,7 +51,7 @@ public class AdvancementWheel extends AbstractWheel {
      * A single advancement shown on the wheel. Only the data needed for display is kept around,
      * since the full {@link Advancement} is not needed after the list is built.
      */
-    public record AdvancementEntry(Identifier id, Component name, ItemStack icon) {
+    public record AdvancementEntry(Identifier id, Component name, Component description, ItemStack icon) {
     }
 
     List<AdvancementEntry> advancementList = new ArrayList<>();
@@ -72,13 +74,14 @@ public class AdvancementWheel extends AbstractWheel {
                 continue;
             }
 
-            candidates.add(new AdvancementEntry(holder.id(), display.title(), display.icon().create()));
+            candidates.add(new AdvancementEntry(holder.id(), display.title(), display.description(), display.icon().create()));
         }
 
         Collections.shuffle(candidates, screen.random);
 
         advancementList.clear();
-        advancementList.addAll(candidates.subList(0, Math.min(ENTRY_COUNT, candidates.size())));
+        //advancementList.addAll(candidates.subList(0, Math.min(ENTRY_COUNT, candidates.size())));
+        advancementList.add(new AdvancementEntry(Identifier.parse("scavenger:test"), Component.literal("The City at the End of the Game"), Component.empty(), Items.PURPUR_BLOCK.getDefaultInstance()));
         this.lastSegment = -1;
         this.rotation = 0.5f;
     }
@@ -190,11 +193,47 @@ public class AdvancementWheel extends AbstractWheel {
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_RIGHT, this.getX() + this.width - 23, centerY - 8, 0, 0, 21, 16, 21, 16);
 
         guiGraphics.pose().popMatrix();
+        renderReveal(guiGraphics);
 
         if (shouldPlaySound) {
             shouldPlaySound = false;
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 2f));
         }
+    }
+
+    @Override
+    protected void renderReveal(GuiGraphicsExtractor guiGraphics) {
+        AdvancementEntry entry = getCurrentEntry();
+        if (revealScale < 0.05 || entry == null) {
+            return;
+        }
+        Font font = Minecraft.getInstance().font;
+
+        ShatterColor color = new ShatterColor(0x88000000);
+        guiGraphics.fill(0, 0, screen.width, screen.height, color.multiply(1,1,1, revealScale/3f).getARGB());
+        guiGraphics.pose().pushMatrix();
+        ItemStack stack = getCurrentEntryStack();
+        guiGraphics.pose().translate(this.width / 2f + this.getX(), this.height / 2f + this.getY());
+        guiGraphics.pose().scale(revealScale);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, SHADOW, -16, -16, 0, 0, 32, 32, 32, 32, 0xffffffff);
+        guiGraphics.item(stack, -8, -8);
+        Component name = getCurrentEntryName();
+        List<FormattedCharSequence> list = font.split(name, 192 / 2);
+        guiGraphics.pose().scale(0.5f);
+        int y = 20;
+        for (FormattedCharSequence sequence : list) {
+            guiGraphics.text(font, sequence, -font.width(sequence) / 2, y, 0xffffffff, true);
+            y += 9;
+        }
+        guiGraphics.pose().scale(0.66f);
+        y *= 1.5f;
+        y += 4;
+        List<FormattedCharSequence> description = font.split(getCurrentEntry().description, 192);
+        for (FormattedCharSequence sequence : description) {
+            guiGraphics.text(font, sequence, -font.width(sequence) / 2, y, 0xffffffff, true);
+            y += 9;
+        }
+        guiGraphics.pose().popMatrix();
     }
 
     private void renderSlot(GuiGraphicsExtractor guiGraphics, Font font, AdvancementEntry entry,
@@ -211,15 +250,24 @@ public class AdvancementWheel extends AbstractWheel {
         guiGraphics.pose().translate(centerX, slotY + (slotCenter > centerY ? 0 : SLOT_HEIGHT * (1 - factor)));
         guiGraphics.pose().scale(xScale, factor);
 
+        int itemX = -INNER_WIDTH/2+16;
+        int itemY = (SLOT_HEIGHT - 5)/2-8;
+        //guiGraphics.fill(itemX-1, itemY-1, itemX+17, itemY+17,0xff916135);
+        guiGraphics.item(entry.icon, itemX, itemY);
         Component title = entry.name().copy().withStyle(ChatFormatting.BOLD);
-        guiGraphics.text(
-                font,
-                title,
-                -font.width(title) / 2,
-                (SLOT_HEIGHT - 5 - font.lineHeight) / 2,
-                0xff491825,
-                false
-        );
+        List<FormattedCharSequence> lines = font.split(title, INNER_WIDTH - 60);
+        int startY = (SLOT_HEIGHT - 3 - font.lineHeight) / 2 - (font.lineHeight * (lines.size() - 1)) / 2;
+        for (FormattedCharSequence line : lines) {
+            guiGraphics.text(
+                    font,
+                    line,
+                    -INNER_WIDTH/2+48,
+                    startY,
+                    0xff491825,
+                    false
+            );
+            startY += font.lineHeight;
+        }
 
         guiGraphics.pose().popMatrix();
 
@@ -277,13 +325,15 @@ public class AdvancementWheel extends AbstractWheel {
 
     @Override
     protected void applySelection() {
-        // TODO: hand the chosen advancement to the screen
+        AdvancementEntry entry = getCurrentEntry();
+        if (entry != null) {
+            screen.setChosenAdvancement(entry.id());
+        }
     }
 
     @Override
     protected boolean shouldRevealEntry() {
-        // Matches the modifier wheel: the list itself is the reveal.
-        return false;
+        return true;
     }
 
     private AdvancementEntry getCurrentEntry() {

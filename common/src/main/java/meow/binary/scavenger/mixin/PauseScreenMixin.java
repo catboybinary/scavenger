@@ -69,7 +69,7 @@ public abstract class PauseScreenMixin {
             }
 
             button.active = false;
-            ScavengerWorldCreateScreen.queueRestart(minecraft, ClientScavengerData.item, ClientScavengerData.modifier);
+            ScavengerWorldCreateScreen.queueRestart(minecraft, ClientScavengerData.gameType, ClientScavengerData.getTargetId(), ClientScavengerData.modifier);
             minecraft.getReportingContext().draftReportHandled(minecraft, (Screen) (Object) this, () -> minecraft.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE), true);
         }).width(victory ? 98 : 204).build(), victory ? 1 : 2);
     }

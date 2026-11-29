@@ -5,6 +5,7 @@ import it.hurts.shatterbyte.shatterlib.util.RenderUtils;
 import it.hurts.shatterbyte.shatterlib.util.ShatterColor;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.client.screen.VictoryScreen;
+import meow.binary.scavenger.data.ScavengerSavedData;
 import meow.binary.scavenger.data.modifier.ModifierState;
 import meow.binary.scavenger.mixin.ToastInstanceAccessor;
 import meow.binary.scavenger.mixin.ToastManagerAccessor;
@@ -38,7 +39,7 @@ public final class ScavengerClient {
 
     public static void init() {
         ShatterLibNetwork.registerS2CReceiver(SyncScavengerDataPacket.TYPE, SyncScavengerDataPacket.STREAM_CODEC, syncScavengerDataPacket -> {
-            ClientScavengerData.item = syncScavengerDataPacket.getItem();
+            ClientScavengerData.setTarget(syncScavengerDataPacket.getGameType(), syncScavengerDataPacket.getTargetId());
             ClientScavengerData.modifier = syncScavengerDataPacket.getModifier();
             ClientScavengerData.winTimestamp = syncScavengerDataPacket.getWinTimestamp();
             ClientScavengerData.worldSeed = syncScavengerDataPacket.getWorldSeed();
@@ -53,7 +54,8 @@ public final class ScavengerClient {
 
             Minecraft.getInstance().gui.setScreen(new VictoryScreen());
 
-            if (!CONFIG.gameplay.removeItemAfterWin) {
+            if (!CONFIG.gameplay.removeItemAfterWin
+                    || ClientScavengerData.gameType != ScavengerSavedData.GameType.ITEM) {
                 return;
             }
 
