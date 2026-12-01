@@ -39,6 +39,8 @@
   "scavenger.config": "Scavenger Config [BETA]",
   "scavenger.items_found": "Items found: %s/%s",
 
+  "scavenger.advancement": "ADVANCEMENT",
+  "scavenger.mob": "MOB",
   "scavenger.modifier": "MODIFIER",
   "scavenger.modifier.none": "None",
   "scavenger.modifier.none.description": "Nothing to do.",

@@ -172,6 +172,13 @@ public class ScavengerWorldCreateScreen extends Screen {
     }
 
     @Override
+    public void tick() {
+        if (firstWheel != null) {
+            firstWheel.tick();
+        }
+    }
+
+    @Override
     protected void init() {
         int btnsCenterX = this.width / 2 + Scavenger.CONFIG.misc.menuButtonsXOffset;
 

@@ -33,7 +33,7 @@ import java.util.List;
 public class AdvancementWheel extends AbstractWheel {
     public static final Identifier MACHINE = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/advancement_machine.png");
     public static final Identifier MACHINE_BG = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/advancement_machine_bg.png");
-    public static final Identifier SEPARATOR = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/separator.png");
+    public static final Identifier SEPARATOR = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/advancement_separator.png");
     public static final Identifier ARROW_LEFT = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/left_ar.png");
     public static final Identifier ARROW_RIGHT = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/right_ar.png");
 
@@ -80,8 +80,8 @@ public class AdvancementWheel extends AbstractWheel {
         Collections.shuffle(candidates, screen.random);
 
         advancementList.clear();
-        //advancementList.addAll(candidates.subList(0, Math.min(ENTRY_COUNT, candidates.size())));
-        advancementList.add(new AdvancementEntry(Identifier.parse("scavenger:test"), Component.literal("The City at the End of the Game"), Component.empty(), Items.PURPUR_BLOCK.getDefaultInstance()));
+        advancementList.addAll(candidates.subList(0, Math.min(ENTRY_COUNT, candidates.size())));
+        //advancementList.add(new AdvancementEntry(Identifier.parse("scavenger:test"), Component.literal("The City at the End of the Game"), Component.empty(), Items.WOODEN_SPEAR.getDefaultInstance()));
         this.lastSegment = -1;
         this.rotation = 0.5f;
     }

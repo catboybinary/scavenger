@@ -180,6 +180,10 @@ public abstract class AbstractWheel extends AbstractWidget {
         this.trySpin();
     }
 
+    public void tick() {
+
+    }
+
     @Override
     protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput) {
     }
