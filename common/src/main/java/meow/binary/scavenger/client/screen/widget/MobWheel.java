@@ -10,11 +10,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import org.joml.Vector2d;
 import org.joml.Vector2f;
 import org.joml.Vector2i;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 
@@ -25,18 +25,22 @@ public class MobWheel extends AbstractWheel {
     public static final int INNER_X = 8;
     public static final int INNER_Y = 20;
     public static final int INNER_WIDTH = 116;
-    public static final int INNER_HEIGHT = 101;
+    public static final int INNER_HEIGHT = 98;
 
     public static final Identifier MACHINE = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/mob_machine.png");
     public static final Identifier MACHINE_TOP = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/mob_machine_top.png");
 
     private static final float MIN_BOUNCINESS = 0.5f;
-    private static final float MAX_BOUNCINESS = 1.5f;
+    private static final float MAX_BOUNCINESS = 1.25f;
+    private static final int BALL_COUNT = 7;
 
     private Random shakeRandom = new Random();
     private float shakeAmplitude;
 
     List<Ball> balls = new ArrayList<>();
+    List<Ball> shadowBalls = new ArrayList<>();
+
+    Ball winningBall;
 
     public MobWheel(int x, int y, ScavengerWorldCreateScreen screen) {
         super(x, y, WIDTH, HEIGHT, screen);
@@ -44,15 +48,55 @@ public class MobWheel extends AbstractWheel {
     }
 
     private void initBalls() {
-        // A handful of test balls so they can bump into each other while the machine shakes.
-        float[][] startPositions = {
-                {2, 2}, {41, 2}, {80, 2},
-                {2, 35}, {41, 35}, {80, 35}
-        };
+        float maxX = INNER_WIDTH - Ball.SIZE;
+        float maxY = INNER_HEIGHT - Ball.SIZE;
+        float minimumDistance = Ball.SIZE * 0.8f;
 
-        for (float[] startPosition : startPositions) {
-            balls.add(new Ball(startPosition[0], startPosition[1], Ball.getRandomBall(shakeRandom)));
+        for (int i = 0; i < BALL_COUNT; i++) {
+            float x = shakeRandom.nextFloat() * maxX;
+            float y = shakeRandom.nextFloat() * maxY;
+
+            for (int attempt = 0; attempt < 64 && this.overlapsExistingBall(balls, x, y, minimumDistance); attempt++) {
+                x = shakeRandom.nextFloat() * maxX;
+                y = shakeRandom.nextFloat() * maxY;
+            }
+
+            Ball ball = new Ball(x, y, Ball.getRandomBall(shakeRandom));
+            ball.rotation = shakeRandom.nextFloat() * 360;
+            ball.oRotation = rotation;
+            balls.add(ball);
         }
+
+        for (int i = 0; i < BALL_COUNT; i++) {
+            float x = shakeRandom.nextFloat() * maxX;
+            float y = shakeRandom.nextFloat() * maxY;
+
+            for (int attempt = 0; attempt < 64 && this.overlapsExistingBall(shadowBalls, x, y, minimumDistance); attempt++) {
+                x = shakeRandom.nextFloat() * maxX;
+                y = shakeRandom.nextFloat() * maxY;
+            }
+
+            shadowBalls.add(new Ball(x, y, Ball.SHADOW));
+        }
+    }
+
+    private boolean overlapsExistingBall(List<Ball> balls, float x, float y, float minimumDistance) {
+        float radius = Ball.SIZE * 0.5f;
+        float centerX = x + radius;
+        float centerY = y + radius;
+        float minimumDistanceSquared = minimumDistance * minimumDistance;
+
+        for (Ball ball : balls) {
+            Vector2f position = ball.getPosition();
+            float dx = centerX - (position.x + radius);
+            float dy = centerY - (position.y + radius);
+
+            if (dx * dx + dy * dy < minimumDistanceSquared) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     @Override
@@ -73,11 +117,21 @@ public class MobWheel extends AbstractWheel {
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(this.getX()+INNER_X, this.getY()+INNER_Y);
         guiGraphics.pose().translate(-vec2.x*0.5f, -vec2.y*0.5f);
+        guiGraphics.enableScissor(0,0,INNER_WIDTH,INNER_HEIGHT);
+        for (Ball ball : shadowBalls) {
+            ball.extractRenderState(guiGraphics, mouseX, mouseY, realPartialTick);
+        }
         for (Ball ball : balls) {
             ball.extractRenderState(guiGraphics, mouseX, mouseY, realPartialTick);
         }
-        guiGraphics.pose().popMatrix();
+        guiGraphics.disableScissor();
 
+        if (winningBall != null) {
+            guiGraphics.enableScissor(16-INNER_X, 122-INNER_Y, 50-INNER_X, 1000);
+            winningBall.extractRenderState(guiGraphics, mouseX, mouseY, realPartialTick);
+            guiGraphics.disableScissor();
+        }
+        guiGraphics.pose().popMatrix();
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, MACHINE_TOP, this.getX(), this.getY(), 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT);
 
         guiGraphics.pose().popMatrix();
@@ -85,29 +139,38 @@ public class MobWheel extends AbstractWheel {
 
     @Override
     public void tick() {
-        for (Ball ball : balls) {
-            ball.tick(this.shakeAmplitude);
-        }
+        balls.forEach(Ball::tick);
+        balls.forEach(Ball::constrainToBounds);
+        this.resolveBallCollisions(balls);
+        balls.forEach(Ball::constrainToBounds);
 
-        for (Ball ball : balls) {
-            ball.constrainToBounds();
-        }
+        shadowBalls.forEach(Ball::tick);
+        shadowBalls.forEach(Ball::constrainToBounds);
+        this.resolveBallCollisions(shadowBalls);
+        shadowBalls.forEach(Ball::constrainToBounds);
 
-        this.resolveBallCollisions();
+        balls.removeIf(Ball::isInvalid);
+        shadowBalls.removeIf(Ball::isInvalid);
 
-        for (Ball ball : balls) {
-            ball.constrainToBounds();
+        if (winningBall != null) {
+            winningBall.tick();
         }
     }
 
-    private void resolveBallCollisions() {
+    private void resolveBallCollisions(List<Ball> balls) {
         float bounciness = this.getBounciness();
 
         for (int i = 0; i < balls.size(); i++) {
             Ball a = balls.get(i);
+            if (!a.colliding) {
+                continue;
+            }
 
             for (int j = i + 1; j < balls.size(); j++) {
                 Ball b = balls.get(j);
+                if (!b.colliding) {
+                    continue;
+                }
 
                 Vector2f positionA = a.getPosition();
                 Vector2f positionB = b.getPosition();
@@ -160,10 +223,22 @@ public class MobWheel extends AbstractWheel {
 
     @Override
     protected void configureSpinTween(Tween tween) {
+        winningBall = null;
+        balls.forEach(ball -> ball.velocity.add(shakeRandom.nextFloat()*5-2.5f, -2-shakeRandom.nextFloat()*4));
+        shadowBalls.forEach(ball -> ball.velocity.add(shakeRandom.nextFloat()*5-2.5f, -2-shakeRandom.nextFloat()*4));
         tween.tweenMethod(this::setShakeAmplitude, 0f, 1f, 0.1);
-        tween.tweenInterval(4.5d);
+        tween.tweenInterval(3.5d);
         tween.tweenMethod(this::setShakeAmplitude, 1f, 0f, 0.3);
+        tween.tweenInterval(1d);
         tween.tweenRunnable(() -> Minecraft.getInstance().submit(this::finishSpin));
+    }
+
+    @Override
+    protected void finishSpin() {
+        Ball ball = this.getClosestToExit(balls);
+        ball.colliding = false;
+        ball.winning = true;
+        super.finishSpin();
     }
 
     @Override
@@ -195,22 +270,25 @@ public class MobWheel extends AbstractWheel {
         this.shakeAmplitude = shakeAmplitude;
     }
 
-    /**
-     * Restitution used by every bounce. It rises with the shake amplitude, so the balls are
-     * sluggish while the machine is still and ricochet off the walls and each other while it shakes.
-     */
     private float getBounciness() {
         return Mth.lerp(Mth.clamp(this.shakeAmplitude, 0f, 1f), MIN_BOUNCINESS, MAX_BOUNCINESS);
     }
 
+    private Ball getClosestToExit(List<Ball> balls) {
+        return balls.stream().min(Comparator.comparing(ball -> ball.position.distanceSquared(0,INNER_HEIGHT))).get();
+    }
+
     public class Ball {
+        public static final Identifier SHADOW = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/balls/shadow.png");
         private static final float GRAVITY = 0.34f;
         private static final float DRAG = 0.99f;
-        private static final float MAX_SPEED = 5f;
+        private static final float MAX_SPEED = 12f;
         private static final float SHAKE_JITTER = 0.18f;
         private static final float SHAKE_SPIN = 4f;
         private static final float SWIRL_ACCELERATION = 0.3f;
         private static final float SWIRL_SPIN = 1.5f;
+
+        public static final int SIZE = 31;
 
         private float oX;
         private float oY;
@@ -220,10 +298,12 @@ public class MobWheel extends AbstractWheel {
         private final Vector2f velocity = new Vector2f();
         private float rotation;
         private float angularVelocity;
-        private final Vector2i dimensions = new Vector2i(31, 31);
+        private final Vector2i dimensions = new Vector2i(SIZE, SIZE);
 
-        private Identifier ballTexture;
+        private final Identifier ballTexture;
 
+        private boolean winning;
+        public boolean colliding = true;
         private boolean valid = true;
 
         public Ball(float x, float y, Identifier ballTexture) {
@@ -247,7 +327,7 @@ public class MobWheel extends AbstractWheel {
         }
 
         public float getRadius() {
-            return dimensions.x * 0.5f;
+            return 12;
         }
 
         public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
@@ -259,7 +339,11 @@ public class MobWheel extends AbstractWheel {
             guiGraphics.pose().popMatrix();
         }
 
-        public void tick(float shakeAmplitude) {
+        public void tick() {
+            if (this.isOutOfBounds() && this.valid) {
+                this.invalidate();
+            }
+
             this.updateOldPos();
 
             this.velocity.y += GRAVITY;
@@ -282,10 +366,6 @@ public class MobWheel extends AbstractWheel {
             this.updateRotation(shakeAmplitude);
         }
 
-        /**
-         * Adds a small counter-clockwise tangential push around the center of the machine, so the
-         * whole set of balls slowly swirls while the machine is being shaken.
-         */
         private void applySwirl(float shakeAmplitude) {
             float centerX = INNER_WIDTH * 0.5f;
             float centerY = INNER_HEIGHT * 0.5f;
@@ -305,17 +385,23 @@ public class MobWheel extends AbstractWheel {
         }
 
         private void updateRotation(float shakeAmplitude) {
-            // Rolling: spin follows horizontal motion, so the ball visibly rolls as it travels.
-            float rollSpin = (this.velocity.x / this.getRadius()) * Mth.RAD_TO_DEG;
+            if (shakeAmplitude <= 0.05f) {
+                this.angularVelocity *= 0.92f;
+
+                if (Math.abs(this.angularVelocity) < 0.05f) {
+                    this.angularVelocity = 0f;
+                }
+
+                this.rotation += this.angularVelocity;
+                return;
+            }
+
+            float travelledX = this.position.x - this.oX;
+            float rollSpin = (travelledX / this.getRadius()) * Mth.RAD_TO_DEG;
             this.angularVelocity = Mth.lerp(0.35f, this.angularVelocity, rollSpin);
 
-            // The shaking adds some random spin so the balls tumble while they bounce around,
-            // with a small counter-clockwise bias (negative because positive angles are clockwise
-            // in screen space).
-            if (shakeAmplitude > 0.05f) {
-                this.angularVelocity += (shakeRandom.nextFloat() * 2f - 1f) * SHAKE_SPIN * shakeAmplitude;
-                this.angularVelocity -= SWIRL_SPIN * shakeAmplitude;
-            }
+            this.angularVelocity += (shakeRandom.nextFloat() * 2f - 1f) * SHAKE_SPIN * shakeAmplitude;
+            this.angularVelocity -= SWIRL_SPIN * shakeAmplitude;
 
             this.rotation += this.angularVelocity;
         }
@@ -343,6 +429,9 @@ public class MobWheel extends AbstractWheel {
                     velocity.y = -velocity.y * bounciness;
                 }
             } else if (position.y > maxY) {
+                if (!colliding) {
+                    return;
+                }
                 position.y = maxY;
                 if (velocity.y > 0f) {
                     velocity.y = -velocity.y * bounciness;
@@ -352,8 +441,21 @@ public class MobWheel extends AbstractWheel {
             }
         }
 
+        public boolean isOutOfBounds() {
+            int halfX = dimensions.x/2;
+            int halfY = dimensions.y/2;
+            return position.x < -halfX || position.x > INNER_WIDTH + halfX
+                    || position.y < -halfY || position.y > INNER_HEIGHT + halfY;
+        }
+
         public void invalidate() {
+            if (this.winning) {
+                this.position.set(33-INNER_X-dimensions.x/2, 121-INNER_Y-dimensions.y/2);
+                this.velocity.set(0, 0);
+                this.updateOldPos();
+            }
             this.valid = false;
+            winningBall = this;
         }
 
         public boolean isInvalid() {
