@@ -8,6 +8,7 @@ import it.hurts.shatterbyte.shatterlib.util.ShatterColor;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.client.particle.StarUIParticle;
 import meow.binary.scavenger.client.screen.ScavengerWorldCreateScreen;
+import meow.binary.scavenger.data.AdvancementEntry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
@@ -46,13 +47,6 @@ public class AdvancementWheel extends AbstractWheel {
     public static final int INNER_WIDTH = 168;
     public static final int INNER_HEIGHT = 86;
     public static final int SLOT_HEIGHT = 43;
-
-    /**
-     * A single advancement shown on the wheel. Only the data needed for display is kept around,
-     * since the full {@link Advancement} is not needed after the list is built.
-     */
-    public record AdvancementEntry(Identifier id, Component name, Component description, ItemStack icon) {
-    }
 
     List<AdvancementEntry> advancementList = new ArrayList<>();
 
@@ -203,6 +197,7 @@ public class AdvancementWheel extends AbstractWheel {
 
     @Override
     protected void renderReveal(GuiGraphicsExtractor guiGraphics) {
+        guiGraphics.pose().pushMatrix();
         AdvancementEntry entry = getCurrentEntry();
         if (revealScale < 0.05 || entry == null) {
             return;
@@ -211,11 +206,10 @@ public class AdvancementWheel extends AbstractWheel {
 
         ShatterColor color = new ShatterColor(0x88000000);
         guiGraphics.fill(0, 0, screen.width, screen.height, color.multiply(1,1,1, revealScale/3f).getARGB());
-        guiGraphics.pose().pushMatrix();
         ItemStack stack = getCurrentEntryStack();
         guiGraphics.pose().translate(this.width / 2f + this.getX(), this.height / 2f + this.getY());
         guiGraphics.pose().scale(revealScale);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, SHADOW, -16, -16, 0, 0, 32, 32, 32, 32, 0xffffffff);
+        //guiGraphics.blit(RenderPipelines.GUI_TEXTURED, SHADOW, -16, -16, 0, 0, 32, 32, 32, 32, 0xffffffff);
         guiGraphics.item(stack, -8, -8);
         Component name = getCurrentEntryName();
         List<FormattedCharSequence> list = font.split(name, 192 / 2);
@@ -228,7 +222,7 @@ public class AdvancementWheel extends AbstractWheel {
         guiGraphics.pose().scale(0.66f);
         y *= 1.5f;
         y += 4;
-        List<FormattedCharSequence> description = font.split(getCurrentEntry().description, 192);
+        List<FormattedCharSequence> description = font.split(getCurrentEntry().description(), 192);
         for (FormattedCharSequence sequence : description) {
             guiGraphics.text(font, sequence, -font.width(sequence) / 2, y, 0xffffffff, true);
             y += 9;
@@ -253,7 +247,7 @@ public class AdvancementWheel extends AbstractWheel {
         int itemX = -INNER_WIDTH/2+16;
         int itemY = (SLOT_HEIGHT - 5)/2-8;
         //guiGraphics.fill(itemX-1, itemY-1, itemX+17, itemY+17,0xff916135);
-        guiGraphics.item(entry.icon, itemX, itemY);
+        guiGraphics.item(entry.icon(), itemX, itemY);
         Component title = entry.name().copy().withStyle(ChatFormatting.BOLD);
         List<FormattedCharSequence> lines = font.split(title, INNER_WIDTH - 60);
         int startY = (SLOT_HEIGHT - 3 - font.lineHeight) / 2 - (font.lineHeight * (lines.size() - 1)) / 2;

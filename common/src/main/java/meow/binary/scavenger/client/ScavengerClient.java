@@ -19,8 +19,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.language.LanguageManager;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -28,6 +28,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 
 import static meow.binary.scavenger.Scavenger.CONFIG;
@@ -37,9 +38,14 @@ public final class ScavengerClient {
     private static String previousTouristLanguage;
     private static boolean pendingTouristLanguageRestore;
 
+    private static ScavengerSavedData.GameType cachedTargetGameType;
+    private static Identifier cachedTargetId;
+    private static Identifier cachedModifier;
+    private static TargetDisplayResolver.TargetDisplay cachedTargetDisplay;
+
     public static void init() {
         ShatterLibNetwork.registerS2CReceiver(SyncScavengerDataPacket.TYPE, SyncScavengerDataPacket.STREAM_CODEC, syncScavengerDataPacket -> {
-            ClientScavengerData.setTarget(syncScavengerDataPacket.getGameType(), syncScavengerDataPacket.getTargetId());
+            ClientScavengerData.setTarget(syncScavengerDataPacket.getGameType(), syncScavengerDataPacket.getTargetId(), syncScavengerDataPacket.getAdvancement());
             ClientScavengerData.modifier = syncScavengerDataPacket.getModifier();
             ClientScavengerData.winTimestamp = syncScavengerDataPacket.getWinTimestamp();
             ClientScavengerData.worldSeed = syncScavengerDataPacket.getWorldSeed();
@@ -171,6 +177,10 @@ public final class ScavengerClient {
     public static void onClientDisconnect() {
         pendingTouristLanguageRestore = previousTouristLanguage != null;
         touristLanguageApplied = false;
+        cachedTargetDisplay = null;
+        cachedTargetGameType = null;
+        cachedTargetId = null;
+        cachedModifier = null;
         ModifierState.setSingularityActive(false);
         ClientScavengerData.clear();
     }
@@ -182,6 +192,31 @@ public final class ScavengerClient {
 
         pendingTouristLanguageRestore = false;
         restoreTouristLanguage();
+    }
+
+    private static TargetDisplayResolver.TargetDisplay getTargetDisplay() {
+        ScavengerSavedData.GameType gameType = ClientScavengerData.gameType;
+        Identifier targetId = ClientScavengerData.getTargetId();
+
+        if (cachedTargetDisplay != null
+                && cachedTargetGameType == gameType
+                && Objects.equals(cachedTargetId, targetId)
+                && Objects.equals(cachedModifier, ClientScavengerData.modifier)) {
+            return cachedTargetDisplay;
+        }
+
+        TargetDisplayResolver.TargetDisplay display = TargetDisplayResolver.resolve(
+                gameType,
+                targetId,
+                ClientScavengerData.modifier,
+                ClientScavengerData.advancement);
+
+        cachedTargetGameType = gameType;
+        cachedTargetId = targetId;
+        cachedModifier = ClientScavengerData.modifier;
+        cachedTargetDisplay = display;
+
+        return display;
     }
 
     public static void renderHudInfo(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker) {
@@ -210,7 +245,7 @@ public final class ScavengerClient {
 
         ShatterColor bgColor = new ShatterColor(0, 0, 0, CONFIG.timer.backgroundOpacity);
 
-        int itemCount = Scavenger.getItemCount(ClientScavengerData.modifier);
+        TargetDisplayResolver.TargetDisplay target = getTargetDisplay();
 
         AnchorPoint anchor = CONFIG.timer.anchorPoint;
         int configX = CONFIG.timer.xOffset;
@@ -268,9 +303,11 @@ public final class ScavengerClient {
 
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(itemX, 0);
-        ItemStack stack = new ItemStack(ClientScavengerData.item, itemCount);
-        guiGraphics.item(stack, 0, 0);
-        guiGraphics.itemDecorations(font, stack, 0, 0);
+        ItemStack stack = target.icon();
+        if (!stack.isEmpty()) {
+            guiGraphics.item(stack, 0, 0);
+            guiGraphics.itemDecorations(font, stack, 0, 0);
+        }
         guiGraphics.pose().popMatrix();
 
         guiGraphics.verticalLine(itemLeft ? 18 : itemX - 3, -3, height + 2, CONFIG.timer.outlineColorMatch ? timerColor.getARGB() : 0xffffffff);
@@ -314,9 +351,9 @@ public final class ScavengerClient {
         }
 
         if (CONFIG.timer.showItemName) {
-            Component itemComponent = Component.translatable("scavenger.victory.item_label").withColor(0xffdddddd)
+            Component itemComponent = target.label().copy().withColor(0xffdddddd)
                     .append(" ")
-                    .append(ClientScavengerData.item.getDefaultInstance().getStyledHoverName().copy());
+                    .append(target.name().copy().withStyle(ChatFormatting.WHITE));
             float alignFactor = CONFIG.timer.textAlignment == TextAlignment.INHERIT
                     ? anchor.xFactor
                     : CONFIG.timer.textAlignment.xFactor;

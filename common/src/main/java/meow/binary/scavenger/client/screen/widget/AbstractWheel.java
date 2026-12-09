@@ -4,6 +4,7 @@ import it.hurts.shatterbyte.shatterlib.client.animation.Tween;
 import it.hurts.shatterbyte.shatterlib.client.animation.easing.EaseType;
 import it.hurts.shatterbyte.shatterlib.client.animation.easing.TransitionType;
 import it.hurts.shatterbyte.shatterlib.platform.ShatterLibServices;
+import it.hurts.shatterbyte.shatterlib.util.ShatterColor;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.client.screen.ScavengerWorldCreateScreen;
 import net.minecraft.client.Minecraft;
@@ -154,15 +155,18 @@ public abstract class AbstractWheel extends AbstractWidget {
     }
 
     protected void renderReveal(GuiGraphicsExtractor guiGraphics) {
+        guiGraphics.pose().pushMatrix();
         if (revealScale <= 0.05f) {
             return;
         }
 
+        ShatterColor color = new ShatterColor(0x88000000);
+        guiGraphics.fill(0, 0, screen.width, screen.height, color.multiply(1,1,1, revealScale/3f).getARGB());
         Font font = Minecraft.getInstance().font;
         ItemStack stack = getCurrentEntryStack();
         guiGraphics.pose().translate(this.width / 2f + this.getX(), this.height / 2f + this.getY());
         guiGraphics.pose().scale(revealScale);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, SHADOW, -16, -16, 0, 0, 32, 32, 32, 32, 0xffffffff);
+        //guiGraphics.blit(RenderPipelines.GUI_TEXTURED, SHADOW, -16, -16, 0, 0, 32, 32, 32, 32, 0xffffffff);
         guiGraphics.item(stack, -8, -8);
         Component name = getCurrentEntryName();
         List<FormattedCharSequence> list = font.split(name, 192 / 2);
@@ -172,6 +176,7 @@ public abstract class AbstractWheel extends AbstractWidget {
             guiGraphics.text(font, sequence, -font.width(sequence) / 2, y, 0xffffffff, true);
             y += 10;
         }
+        guiGraphics.pose().popMatrix();
     }
 
     @Override

@@ -2,19 +2,15 @@ package meow.binary.scavenger.mixin;
 
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.client.ScavengerTimeFormat;
+import meow.binary.scavenger.client.TargetDisplayResolver;
 import meow.binary.scavenger.data.ScavengerSavedData;
 import meow.binary.scavenger.registry.Modifiers;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.LevelSummary;
 import org.spongepowered.asm.mixin.Final;
@@ -58,17 +54,14 @@ public class WorldListEntryMixin {
         ScavengerWorldTooltipData tooltipData = data.get();
         List<Component> tooltip = new ArrayList<>();
 
-        Component itemName;
+        // The world list has no client connection, so advancement display info cannot be resolved here.
+        // Only resolve the name, since item components may not be bound yet at this point.
+        Component targetName = TargetDisplayResolver.resolveName(
+                tooltipData.gameType(), tooltipData.targetId(), null).copy().withStyle(ChatFormatting.BOLD);
 
-        try {
-            itemName = new ItemStack(tooltipData.item()).getHoverName().copy().withStyle(ChatFormatting.BOLD);
-        } catch (NullPointerException nullPointerException) {
-            itemName = Component.literal(tooltipData.item.builtInRegistryHolder().getRegisteredName()).withStyle(ChatFormatting.BOLD);
-        }
-
-        tooltip.add(Component.translatable("scavenger.item_to_find")
-                .append(": ")
-                .append(itemName));
+        tooltip.add(TargetDisplayResolver.label(tooltipData.gameType()).copy()
+                .append(" ")
+                .append(targetName));
         tooltip.add(Component.translatable("scavenger.active_modifier")
                 .append(": ")
                 .append(Modifiers.getName(tooltipData.modifierId()).withStyle(ChatFormatting.BOLD)));
@@ -109,11 +102,16 @@ public class WorldListEntryMixin {
         }
 
         ScavengerSavedData savedData = data.get();
-        Item item = BuiltInRegistries.ITEM.getOptional(savedData.getItemId()).orElse(Items.AIR);
 
-        return Optional.of(new ScavengerWorldTooltipData(item, savedData.getModifierId(), savedData.hasWon(), savedData.getWinTimestamp()));
+        return Optional.of(new ScavengerWorldTooltipData(
+                savedData.getGameType(),
+                savedData.getTargetId(),
+                savedData.getModifierId(),
+                savedData.hasWon(),
+                savedData.getWinTimestamp()));
     }
 
-    private record ScavengerWorldTooltipData(Item item, Identifier modifierId, boolean completed, long winTimestamp) {
+    private record ScavengerWorldTooltipData(ScavengerSavedData.GameType gameType, Identifier targetId,
+                                             Identifier modifierId, boolean completed, long winTimestamp) {
     }
 }

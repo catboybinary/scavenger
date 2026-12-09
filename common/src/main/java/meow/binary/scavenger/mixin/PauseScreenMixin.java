@@ -4,6 +4,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import it.hurts.shatterbyte.shatterlib.client.config.ConfigScreen;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.client.ClientScavengerData;
+import meow.binary.scavenger.client.TargetDisplayResolver;
 import meow.binary.scavenger.client.screen.ScavengerWorldCreateScreen;
 import meow.binary.scavenger.client.screen.VictoryScreen;
 import meow.binary.scavenger.registry.Modifiers;
@@ -82,14 +83,19 @@ public abstract class PauseScreenMixin {
 
         Font font = Minecraft.getInstance().font;
         Component modifierName = Modifiers.getName(ClientScavengerData.modifier).withStyle(ChatFormatting.BOLD);
-        Component itemName = new ItemStack(ClientScavengerData.item).getHoverName().copy().withStyle(ChatFormatting.BOLD);
+        TargetDisplayResolver.TargetDisplay target = TargetDisplayResolver.resolve(
+                ClientScavengerData.gameType,
+                ClientScavengerData.getTargetId(),
+                ClientScavengerData.modifier,
+                ClientScavengerData.advancement);
+        Component targetName = target.name().copy().withStyle(ChatFormatting.BOLD);
         Component activeModifier = Component.translatable("scavenger.active_modifier").append(": ").append(modifierName);
-        Component itemToFind = Component.translatable("scavenger.item_to_find").append(": ").append(itemName);
+        Component targetToFind = target.label().copy().append(" ").append(targetName);
         int width = guiGraphics.guiWidth();
         int height = guiGraphics.guiHeight();
 
         int modifierWidth = font.width(activeModifier);
-        int itemWidth = font.width(itemToFind);
+        int targetWidth = font.width(targetToFind);
 
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(width/2f, height - 32);
@@ -99,19 +105,30 @@ public abstract class PauseScreenMixin {
             guiGraphics.text(font, language, - languageWidth / 2, -2, 0xffffffff, true);
         }
         guiGraphics.text(font, activeModifier, - modifierWidth / 2, 8, 0xffffffff, true);
-        guiGraphics.text(font, itemToFind, - itemWidth / 2, 18, 0xffffffff, true);
+        guiGraphics.text(font, targetToFind, - targetWidth / 2, 18, 0xffffffff, true);
         guiGraphics.pose().popMatrix();
 
         float modifierPos = (width - modifierWidth) / 2f;
-        float itemPos = (width - itemWidth) / 2f;
+        float targetPos = (width - targetWidth) / 2f;
         int yPos = height - 32;
 
         if (mouseX >= modifierPos && mouseX < modifierPos + modifierWidth && mouseY >= yPos + 8 && mouseY < yPos + 17) {
             guiGraphics.tooltip(font, List.of(ClientTooltipComponent.create(Modifiers.getDescription(ClientScavengerData.modifier).getVisualOrderText())),
                     mouseX, mouseY, DefaultTooltipPositioner.INSTANCE,null, false
             );
-        } else if (mouseX >= itemPos && mouseX < itemPos + itemWidth && mouseY >= yPos + 18 && mouseY < yPos + 27) {
-            guiGraphics.setTooltipForNextFrame(font, ClientScavengerData.item.getDefaultInstance(), mouseX, mouseY);
+        } else if (mouseX >= targetPos && mouseX < targetPos + targetWidth && mouseY >= yPos + 18 && mouseY < yPos + 27) {
+            switch (ClientScavengerData.gameType) {
+                case ITEM -> {
+                    ItemStack targetIcon = target.icon();
+                    if (!targetIcon.isEmpty()) {
+                        guiGraphics.setTooltipForNextFrame(font, targetIcon, mouseX, mouseY);
+                    }
+                }
+                case ADVANCEMENT -> guiGraphics.tooltip(font, List.of(
+                        ClientTooltipComponent.create(ClientScavengerData.advancement.description().getVisualOrderText())),
+                        mouseX, mouseY, DefaultTooltipPositioner.INSTANCE,null, false
+                );
+            }
         }
 
 

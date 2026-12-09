@@ -5,12 +5,15 @@ import it.hurts.shatterbyte.shatterlib.module.network.ShatterLibNetwork;
 import it.hurts.shatterbyte.shatterlib.platform.ShatterLibServices;
 import meow.binary.scavenger.client.Config;
 import meow.binary.scavenger.mixin.ServerLevelAccessor;
+import meow.binary.scavenger.data.AdvancementEntry;
 import meow.binary.scavenger.data.ScavengerSavedData;
 import meow.binary.scavenger.data.modifier.ModifierState;
 import meow.binary.scavenger.data.modifier.ScavengerModifier;
 import meow.binary.scavenger.network.SyncRunRecordPacket;
 import meow.binary.scavenger.network.SyncScavengerDataPacket;
 import meow.binary.scavenger.registry.Modifiers;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -20,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.end.EnderDragonFight;
 import net.minecraft.world.level.storage.LevelResource;
@@ -69,7 +73,7 @@ public final class Scavenger {
         ScavengerSavedData data = ScavengerSavedData.get(server);
         refreshSingularityState(data);
         if (data.isEmpty()) return;
-        SyncScavengerDataPacket packet = new SyncScavengerDataPacket(data.getGameType(), data.getTargetId(), data.getModifierId(), data.getWinTimestamp(), false, serverPlayer.level().getSeed());
+        SyncScavengerDataPacket packet = new SyncScavengerDataPacket(data.getGameType(), data.getTargetId(), data.getModifierId(), data.getWinTimestamp(), false, serverPlayer.level().getSeed(), resolveAdvancement(server, data));
         ShatterLibNetwork.sendToPlayer(serverPlayer, packet);
     }
 
@@ -87,6 +91,21 @@ public final class Scavenger {
         }
     }
 
+    private static AdvancementEntry resolveAdvancement(MinecraftServer server, ScavengerSavedData data) {
+        Identifier targetId = data.getTargetId();
+        if (data.getGameType() != ScavengerSavedData.GameType.ADVANCEMENT) {
+            return new AdvancementEntry(targetId, Component.empty(), Component.empty(), ItemStack.EMPTY);
+        }
+
+        AdvancementHolder holder = server.getAdvancements().get(targetId);
+        DisplayInfo display = holder == null ? null : holder.value().display().orElse(null);
+        if (display == null) {
+            return new AdvancementEntry(targetId, Component.literal(targetId.toString()), Component.empty(), ItemStack.EMPTY);
+        }
+
+        return new AdvancementEntry(targetId, display.title(), display.description(), display.icon().create());
+    }
+
     private static void refreshSingularityState(ScavengerSavedData data) {
         ModifierState.setSingularityActive(!data.isEmpty() && data.getModifierId().equals(Modifiers.SINGULARITY.getId()));
     }
@@ -98,8 +117,8 @@ public final class Scavenger {
         boolean hasWon = hasItem && (!data.getModifierId().equals(Modifiers.FINALIST.getId()) || hasKilledDragon(player));
         if (hasWon) {
             data.win(player.level().getGameTime());
-            SyncScavengerDataPacket packet = new SyncScavengerDataPacket(data.getGameType(), data.getTargetId(), data.getModifierId(), data.getWinTimestamp(), true, player.level().getSeed());
             MinecraftServer server = player.level().getServer();
+            SyncScavengerDataPacket packet = new SyncScavengerDataPacket(data.getGameType(), data.getTargetId(), data.getModifierId(), data.getWinTimestamp(), true, player.level().getSeed(), resolveAdvancement(server, data));
             server.saveEverything(true, false, false);
 
             Collection<ServerPlayer> players = server.getPlayerList().getPlayers();

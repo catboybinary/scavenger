@@ -1,29 +1,32 @@
 package meow.binary.scavenger.client;
 
+import meow.binary.scavenger.data.AdvancementEntry;
 import meow.binary.scavenger.data.ScavengerSavedData;
 import meow.binary.scavenger.data.modifier.ScavengerModifier;
 import meow.binary.scavenger.registry.Modifiers;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 public class ClientScavengerData {
     public static ScavengerSavedData.GameType gameType = ScavengerSavedData.GameType.ITEM;
     public static Item item = Items.AIR;
     public static Identifier mob = Identifier.parse("minecraft:pig");
-    public static Identifier advancement = Identifier.parse("minecraft:story/root");
+    public static AdvancementEntry advancement = defaultAdvancement();
     public static Identifier modifier = Modifiers.NONE.getId();
     public static long winTimestamp = 0L;
     public static long worldSeed = 0L;
 
-    public static void setTarget(ScavengerSavedData.GameType type, Identifier targetId) {
+    public static void setTarget(ScavengerSavedData.GameType type, Identifier targetId, AdvancementEntry advancementEntry) {
         gameType = type;
 
         switch (type) {
             case ITEM -> item = BuiltInRegistries.ITEM.getValue(targetId);
             case MOB -> mob = targetId;
-            case ADVANCEMENT -> advancement = targetId;
+            case ADVANCEMENT -> advancement = advancementEntry == null ? defaultAdvancement(targetId) : advancementEntry;
         }
     }
 
@@ -31,7 +34,7 @@ public class ClientScavengerData {
         return switch (gameType) {
             case ITEM -> BuiltInRegistries.ITEM.getKey(item);
             case MOB -> mob;
-            case ADVANCEMENT -> advancement;
+            case ADVANCEMENT -> advancement.id();
         };
     }
 
@@ -39,7 +42,7 @@ public class ClientScavengerData {
         gameType = ScavengerSavedData.GameType.ITEM;
         item = Items.AIR;
         mob = Identifier.parse("minecraft:pig");
-        advancement = Identifier.parse("minecraft:story/root");
+        advancement = defaultAdvancement();
         modifier = Modifiers.NONE.getId();
         winTimestamp = 0L;
     }
@@ -52,5 +55,13 @@ public class ClientScavengerData {
 
     public static boolean is(ScavengerModifier otherModifier) {
         return modifier.equals(otherModifier.getId());
+    }
+
+    private static AdvancementEntry defaultAdvancement() {
+        return defaultAdvancement(Identifier.parse("minecraft:story/root"));
+    }
+
+    private static AdvancementEntry defaultAdvancement(Identifier id) {
+        return new AdvancementEntry(id, Component.empty(), Component.empty(), ItemStack.EMPTY);
     }
 }

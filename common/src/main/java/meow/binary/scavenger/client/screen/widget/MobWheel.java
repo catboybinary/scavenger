@@ -6,10 +6,16 @@ import meow.binary.scavenger.client.screen.ScavengerWorldCreateScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
 import org.joml.Vector2f;
 import org.joml.Vector2i;
 
@@ -40,11 +46,55 @@ public class MobWheel extends AbstractWheel {
     List<Ball> balls = new ArrayList<>();
     List<Ball> shadowBalls = new ArrayList<>();
 
+    private List<EntityType<?>> mobCandidates;
+
     Ball winningBall;
+    private EntityType<?> selectedEntityType;
+    private ItemStack selectedEgg = ItemStack.EMPTY;
 
     public MobWheel(int x, int y, ScavengerWorldCreateScreen screen) {
         super(x, y, WIDTH, HEIGHT, screen);
+        initMobCandidates();
         this.initBalls();
+    }
+
+    private void initMobCandidates() {
+        if (mobCandidates != null) {
+            return;
+        }
+
+        List<EntityType<?>> candidates = new ArrayList<>();
+
+        for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
+            if (type.getCategory() == MobCategory.MISC) {
+                continue;
+            }
+
+            // Types without default attributes are not living mobs.
+            if (!DefaultAttributes.hasSupplier(type)) {
+                continue;
+            }
+
+            candidates.add(type);
+        }
+
+        if (candidates.isEmpty()) {
+            candidates.add(EntityTypes.PIG);
+        }
+
+        mobCandidates = List.copyOf(candidates);
+    }
+
+    private EntityType<?> randomMobType() {
+        return mobCandidates.get(screen.random.nextInt(mobCandidates.size()));
+    }
+
+    private static ItemStack createSpawnEgg(EntityType<?> type) {
+        if (type == null) {
+            return ItemStack.EMPTY;
+        }
+
+        return SpawnEggItem.byId(type).map(ItemStack::new).orElse(ItemStack.EMPTY);
     }
 
     private void initBalls() {
@@ -61,7 +111,7 @@ public class MobWheel extends AbstractWheel {
                 y = shakeRandom.nextFloat() * maxY;
             }
 
-            Ball ball = new Ball(x, y, Ball.getRandomBall(shakeRandom));
+            Ball ball = new Ball(x, y, Ball.getRandomBall(shakeRandom), this.randomMobType());
             ball.rotation = shakeRandom.nextFloat() * 360;
             ball.oRotation = rotation;
             balls.add(ball);
@@ -76,7 +126,7 @@ public class MobWheel extends AbstractWheel {
                 y = shakeRandom.nextFloat() * maxY;
             }
 
-            shadowBalls.add(new Ball(x, y, Ball.SHADOW));
+            shadowBalls.add(new Ball(x, y, Ball.SHADOW, null));
         }
     }
 
@@ -135,6 +185,7 @@ public class MobWheel extends AbstractWheel {
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, MACHINE_TOP, this.getX(), this.getY(), 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT);
 
         guiGraphics.pose().popMatrix();
+        renderReveal(guiGraphics);
     }
 
     @Override
@@ -236,29 +287,43 @@ public class MobWheel extends AbstractWheel {
     @Override
     protected void finishSpin() {
         Ball ball = this.getClosestToExit(balls);
-        ball.colliding = false;
-        ball.winning = true;
+
+        if (ball == null) {
+            ball = this.winningBall;
+        }
+
+        if (ball != null) {
+            ball.colliding = false;
+            ball.winning = true;
+            this.selectedEntityType = ball.entityType;
+            this.selectedEgg = createSpawnEgg(ball.entityType);
+        }
+
         super.finishSpin();
     }
 
     @Override
     protected void clearSelection() {
-        // TODO: clear the chosen mob
+        this.selectedEntityType = null;
+        this.selectedEgg = ItemStack.EMPTY;
+        this.screen.setChosenMob(null);
     }
 
     @Override
     protected void applySelection() {
-        // TODO: hand the chosen mob to the screen
+        if (this.selectedEntityType != null) {
+            this.screen.setChosenMob(EntityType.getKey(this.selectedEntityType));
+        }
     }
 
     @Override
     protected ItemStack getCurrentEntryStack() {
-        return ItemStack.EMPTY;
+        return this.selectedEgg;
     }
 
     @Override
     protected Component getCurrentEntryName() {
-        return Component.empty();
+        return this.selectedEntityType == null ? Component.empty() : this.selectedEntityType.getDescription();
     }
 
     @Override
@@ -275,7 +340,7 @@ public class MobWheel extends AbstractWheel {
     }
 
     private Ball getClosestToExit(List<Ball> balls) {
-        return balls.stream().min(Comparator.comparing(ball -> ball.position.distanceSquared(0,INNER_HEIGHT))).get();
+        return balls.stream().min(Comparator.comparing(ball -> ball.position.distanceSquared(0,INNER_HEIGHT))).orElse(null);
     }
 
     public class Ball {
@@ -302,12 +367,15 @@ public class MobWheel extends AbstractWheel {
 
         private final Identifier ballTexture;
 
+        public final EntityType<?> entityType;
+
         private boolean winning;
         public boolean colliding = true;
         private boolean valid = true;
 
-        public Ball(float x, float y, Identifier ballTexture) {
+        public Ball(float x, float y, Identifier ballTexture, EntityType<?> entityType) {
             this.ballTexture = ballTexture;
+            this.entityType = entityType;
             position.set(x, y);
             this.updateOldPos();
         }
@@ -455,7 +523,11 @@ public class MobWheel extends AbstractWheel {
                 this.updateOldPos();
             }
             this.valid = false;
-            winningBall = this;
+
+            // Decorative shadow balls must never become the chosen ball.
+            if (this.entityType != null) {
+                winningBall = this;
+            }
         }
 
         public boolean isInvalid() {
