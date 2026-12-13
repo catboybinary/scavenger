@@ -262,17 +262,7 @@ public final class ScavengerClient {
 
         int padding = CONFIG.timer.sidePadding + 4;
 
-        int hours = (int)(totalSeconds / 3600);
-        int minutes = (int)((totalSeconds % 3600) / 60);
-        int seconds = (int)(totalSeconds % 60);
-        int millis = (int)((totalSeconds - Math.floor(totalSeconds)) * 100);
-
-        String time = String.format("%d:%02d:%02d", hours, minutes, seconds);
-        String ms = CONFIG.timer.showMs ? String.format(".%02d", millis) : "";
-
-        int noMillisWidth = font.width(time) * 2;
-        int millisWidth = font.width(ms);
-        int timeWidth = noMillisWidth + millisWidth;
+        int timeWidth = ScavengerTimeFormat.timerWidth(font, totalSeconds, CONFIG.timer.showMs);
 
         boolean itemLeft = CONFIG.timer.moveItemLeft;
 

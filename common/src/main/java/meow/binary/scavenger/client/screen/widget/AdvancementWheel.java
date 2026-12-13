@@ -257,6 +257,8 @@ public class AdvancementWheel extends AbstractWheel {
         guiGraphics.pose().translate(centerX, slotY + (slotCenter > centerY ? 0 : SLOT_HEIGHT * (1 - factor)));
         guiGraphics.pose().scale(xScale, factor);
 
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/advancement_machine_slot.png"), -INNER_WIDTH/2+3, 1, 0, 0, 168, 36, 168, 36);
+
         int itemX = -INNER_WIDTH/2+16;
         int itemY = (SLOT_HEIGHT - 5)/2-8;
         //guiGraphics.fill(itemX-1, itemY-1, itemX+17, itemY+17,0xff916135);
