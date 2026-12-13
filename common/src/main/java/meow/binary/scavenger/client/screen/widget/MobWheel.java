@@ -1,9 +1,13 @@
 package meow.binary.scavenger.client.screen.widget;
 
 import it.hurts.shatterbyte.shatterlib.client.animation.Tween;
+import it.hurts.shatterbyte.shatterlib.client.animation.easing.EaseType;
+import it.hurts.shatterbyte.shatterlib.client.animation.easing.TransitionType;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.client.screen.ScavengerWorldCreateScreen;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -35,6 +39,7 @@ public class MobWheel extends AbstractWheel {
 
     public static final Identifier MACHINE = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/mob_machine.png");
     public static final Identifier MACHINE_TOP = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/mob_machine_top.png");
+    public static final Identifier MACHINE_THINGY = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/mob_machine_thingy.png");
 
     private static final float MIN_BOUNCINESS = 0.5f;
     private static final float MAX_BOUNCINESS = 1.25f;
@@ -42,6 +47,7 @@ public class MobWheel extends AbstractWheel {
 
     private Random shakeRandom = new Random();
     private float shakeAmplitude;
+    private float thingyRot = 0f;
 
     List<Ball> balls = new ArrayList<>();
     List<Ball> shadowBalls = new ArrayList<>();
@@ -111,7 +117,7 @@ public class MobWheel extends AbstractWheel {
                 y = shakeRandom.nextFloat() * maxY;
             }
 
-            Ball ball = new Ball(x, y, Ball.getRandomBall(shakeRandom), this.randomMobType());
+            Ball ball = this.createRandomBall(x, y, this.randomMobType(), shakeRandom);
             ball.rotation = shakeRandom.nextFloat() * 360;
             ball.oRotation = rotation;
             balls.add(ball);
@@ -126,7 +132,7 @@ public class MobWheel extends AbstractWheel {
                 y = shakeRandom.nextFloat() * maxY;
             }
 
-            shadowBalls.add(new Ball(x, y, Ball.SHADOW, null));
+            shadowBalls.add(new Ball(x, y, Ball.SHADOW, null, 0, 0, Ball.SIZE, Ball.SIZE));
         }
     }
 
@@ -162,6 +168,21 @@ public class MobWheel extends AbstractWheel {
             guiGraphics.pose().translate(vec2.x, vec2.y);
         }
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, MACHINE, this.getX(), this.getY(), 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT);
+
+        Font font = Minecraft.getInstance().font;
+        Component mob = Component.translatable("scavenger.mob").withStyle(ChatFormatting.BOLD);
+        Component finalComponent = mob.copy().withColor(0xff32c8ea).append(" ").append(mob.copy().withColor(0xffcafafc)).append(" ").append(mob.copy().withColor(0xff32c8ea));
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(this.getX()+this.getWidth()/2f, this.getY()+4);
+        guiGraphics.pose().scale(1.25f);
+        guiGraphics.text(font, finalComponent, -font.width(finalComponent)/2, 0, 0xffcafafc, false);
+        guiGraphics.pose().popMatrix();
+
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(this.getX()+100,this.getY()+151);
+        guiGraphics.pose().rotate(thingyRot);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, MACHINE_THINGY, -12, -4, 0, 0, 24, 8, 24, 8);
+        guiGraphics.pose().popMatrix();
 
         // BALLS
         guiGraphics.pose().pushMatrix();
@@ -278,7 +299,10 @@ public class MobWheel extends AbstractWheel {
         balls.forEach(ball -> ball.velocity.add(shakeRandom.nextFloat()*5-2.5f, -2-shakeRandom.nextFloat()*4));
         shadowBalls.forEach(ball -> ball.velocity.add(shakeRandom.nextFloat()*5-2.5f, -2-shakeRandom.nextFloat()*4));
         tween.tweenMethod(this::setShakeAmplitude, 0f, 1f, 0.1);
-        tween.tweenInterval(3.5d);
+        tween.parallel().tweenMethod(this::setThingyRot, 0f, 3.1415926f, 0.25f).setTransitionType(TransitionType.QUAD).setEaseType(EaseType.EASE_IN);
+        tween.tweenInterval(0.25d);
+        tween.tweenMethod(this::setThingyRot, 3.1415926f, 0f, 0.5f).setTransitionType(TransitionType.CUBIC).setEaseType(EaseType.EASE_IN);
+        tween.tweenInterval(2.75d);
         tween.tweenMethod(this::setShakeAmplitude, 1f, 0f, 0.3);
         tween.tweenInterval(1d);
         tween.tweenRunnable(() -> Minecraft.getInstance().submit(this::finishSpin));
@@ -335,6 +359,10 @@ public class MobWheel extends AbstractWheel {
         this.shakeAmplitude = shakeAmplitude;
     }
 
+    public void setThingyRot(float thingyRot) {
+        this.thingyRot = thingyRot;
+    }
+
     private float getBounciness() {
         return Mth.lerp(Mth.clamp(this.shakeAmplitude, 0f, 1f), MIN_BOUNCINESS, MAX_BOUNCINESS);
     }
@@ -344,7 +372,12 @@ public class MobWheel extends AbstractWheel {
     }
 
     public class Ball {
-        public static final Identifier SHADOW = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/balls/shadow.png");
+        public static final Identifier ATLAS = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/balls.png");
+        public static final Identifier SHADOW = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/ball_shadow.png");
+        private static final int ATLAS_COLUMNS = 4;
+        private static final int ATLAS_ROWS = 3;
+        private static final int ATLAS_WIDTH = 124;
+        private static final int ATLAS_HEIGHT = 93;
         private static final float GRAVITY = 0.34f;
         private static final float DRAG = 0.99f;
         private static final float MAX_SPEED = 12f;
@@ -366,6 +399,10 @@ public class MobWheel extends AbstractWheel {
         private final Vector2i dimensions = new Vector2i(SIZE, SIZE);
 
         private final Identifier ballTexture;
+        private final int textureU;
+        private final int textureV;
+        private final int textureWidth;
+        private final int textureHeight;
 
         public final EntityType<?> entityType;
 
@@ -373,9 +410,13 @@ public class MobWheel extends AbstractWheel {
         public boolean colliding = true;
         private boolean valid = true;
 
-        public Ball(float x, float y, Identifier ballTexture, EntityType<?> entityType) {
+        public Ball(float x, float y, Identifier ballTexture, EntityType<?> entityType, int textureU, int textureV, int textureWidth, int textureHeight) {
             this.ballTexture = ballTexture;
             this.entityType = entityType;
+            this.textureU = textureU;
+            this.textureV = textureV;
+            this.textureWidth = textureWidth;
+            this.textureHeight = textureHeight;
             position.set(x, y);
             this.updateOldPos();
         }
@@ -403,7 +444,7 @@ public class MobWheel extends AbstractWheel {
             guiGraphics.pose().translate(Mth.lerp(partialTick, oX, position.x), Mth.lerp(partialTick, oY, position.y));
             guiGraphics.pose().translate(dimensions.x/2, dimensions.y/2);
             guiGraphics.pose().rotate(Mth.lerp(partialTick, oRotation, rotation) * Mth.DEG_TO_RAD);
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ballTexture, -dimensions.x/2, -dimensions.y/2, 0, 0, dimensions.x, dimensions.y, dimensions.x, dimensions.y);
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ballTexture, -dimensions.x/2, -dimensions.y/2, textureU, textureV, dimensions.x, dimensions.y, textureWidth, textureHeight);
             guiGraphics.pose().popMatrix();
         }
 
@@ -533,9 +574,12 @@ public class MobWheel extends AbstractWheel {
         public boolean isInvalid() {
             return !valid;
         }
+    }
 
-        private static Identifier getRandomBall(Random random) {
-            return Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/balls/ball_"+random.nextInt(1,4)+".png");
-        }
+    private Ball createRandomBall(float x, float y, EntityType<?> entityType, Random random) {
+        int sprite = random.nextInt(Ball.ATLAS_COLUMNS * Ball.ATLAS_ROWS);
+        int u = (sprite % Ball.ATLAS_COLUMNS) * Ball.SIZE;
+        int v = (sprite / Ball.ATLAS_COLUMNS) * Ball.SIZE;
+        return new Ball(x, y, Ball.ATLAS, entityType, u, v, Ball.ATLAS_WIDTH, Ball.ATLAS_HEIGHT);
     }
 }

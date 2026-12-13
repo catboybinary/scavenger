@@ -352,14 +352,10 @@ public class VictoryScreen extends Screen {
         int itemNameY = panelY + 79;
         int itemNameBoxWidth = 136;
 
-        guiGraphics.pose().pushMatrix();
-        guiGraphics.pose().translate(itemNameX, itemNameY);
-        //guiGraphics.pose().scale(1.5f);
         AdvancementType type = ClientScavengerData.advancement.type();
         int titleColor = type == AdvancementType.CHALLENGE ? -30465 : -256;
-        guiGraphics.text(font, type.getDisplayName(), 0, 0, titleColor, false);
-        guiGraphics.text(font, ClientScavengerData.advancement.name(), 0, 11, 0xffffffff, false);
-        guiGraphics.pose().popMatrix();
+        guiGraphics.text(font, type.getDisplayName(), itemNameX, itemNameY, titleColor, false);
+        renderScrollingTextLine(guiGraphics, font, ClientScavengerData.advancement.name(), itemNameX, itemNameY + 11, itemNameBoxWidth, 0xffffffff);
 
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(timerX, timerY);
@@ -420,6 +416,25 @@ public class VictoryScreen extends Screen {
             guiGraphics.text(font, line, lineX, lineY, color, true);
         }
 
+        guiGraphics.pose().popMatrix();
+        guiGraphics.disableScissor();
+    }
+
+    private void renderScrollingTextLine(GuiGraphicsExtractor guiGraphics, Font font, Component text, int x, int y, int width, int color) {
+        int textWidth = font.width(text);
+        float scrollOffset = 0f;
+
+        if (textWidth > width) {
+            float overflow = textWidth - width;
+            float phase = (System.currentTimeMillis() % ITEM_NAME_SCROLL_PERIOD_MS) / (float) ITEM_NAME_SCROLL_PERIOD_MS;
+            float triangle = getHeldTrianglePhase(phase, ITEM_NAME_SCROLL_HOLD_RATIO);
+            scrollOffset = -overflow * triangle;
+        }
+
+        guiGraphics.enableScissor(x, y, x + width, y + font.lineHeight);
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(x + scrollOffset, y);
+        guiGraphics.text(font, text, 0, 0, color, false);
         guiGraphics.pose().popMatrix();
         guiGraphics.disableScissor();
     }

@@ -186,6 +186,13 @@ public class AdvancementWheel extends AbstractWheel {
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_LEFT, this.getX() + 2, centerY - 8, 0, 0, 21, 16, 21, 16);
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_RIGHT, this.getX() + this.width - 23, centerY - 8, 0, 0, 21, 16, 21, 16);
 
+        Component title = Component.translatable("scavenger.advancement").withStyle(ChatFormatting.BOLD);
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(this.getX()+this.width/2f, this.getY()+23);
+        guiGraphics.pose().scale(1.5f);
+        guiGraphics.text(font, title, -font.width(title)/2, 0, 0xffEADBD0);
+        guiGraphics.pose().popMatrix();
+
         guiGraphics.pose().popMatrix();
         renderReveal(guiGraphics);
 

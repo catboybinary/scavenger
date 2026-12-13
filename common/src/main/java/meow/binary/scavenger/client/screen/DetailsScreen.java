@@ -159,7 +159,7 @@ public class DetailsScreen extends Screen {
                 TargetDisplayResolver.TargetDisplay display = TargetDisplayResolver.resolveRecord(hovered);
                 ItemStack tooltipStack = display.icon();
                 List<FormattedCharSequence> tooltip = new ArrayList<>();
-                if (!tooltipStack.isEmpty()) {
+                if (!tooltipStack.isEmpty() && category.equals(ScavengerSavedData.GameType.ITEM)) {
                     for (Component component : Screen.getTooltipFromItem(this.minecraft, tooltipStack)) {
                         tooltip.add(component.getVisualOrderText());
                     }
