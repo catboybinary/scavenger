@@ -185,12 +185,14 @@ public class ScavengerWorldCreateScreen extends Screen {
         switch (stage) {
             case CHOOSE_WHEEL -> {
                 int buttonWidth = 120;
+                int buttonHeight = 20;
                 int gap = 8;
-                int startX = (this.width - (buttonWidth * 3 + gap * 2)) / 2;
-                int y = this.height / 2 - 10;
-                itemWheelButton.setPosition(startX, y);
-                advancementWheelButton.setPosition(startX + buttonWidth + gap, y);
-                mobWheelButton.setPosition(startX + (buttonWidth + gap) * 2, y);
+                int x = (this.width - buttonWidth) / 2;
+                int totalHeight = buttonHeight * 3 + gap * 2;
+                int startY = (this.height - totalHeight) / 2;
+                itemWheelButton.setPosition(x, startY);
+                advancementWheelButton.setPosition(x, startY + buttonHeight + gap);
+                mobWheelButton.setPosition(x, startY + (buttonHeight + gap) * 2);
                 this.addRenderableWidget(itemWheelButton);
                 this.addRenderableWidget(advancementWheelButton);
                 this.addRenderableWidget(mobWheelButton);

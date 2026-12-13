@@ -246,7 +246,7 @@ public class DetailsScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (event.button() == 0 && scrolling) {
+        if (event.button() == 1 && scrolling) {
             scrolling = false;
             return true;
         }

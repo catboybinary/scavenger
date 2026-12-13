@@ -102,6 +102,19 @@ public class Config extends ShatterConfig {
         public boolean removeItemReveal = false;
         @Comment("Allows spinning the item and modifier wheels by clicking anywhere on the screen instead of only the wheel widget")
         public boolean clickAnywhereToSpin = false;
+        @Comment("Advancement ids that will never appear on the advancement wheel")
+        public ArrayList<Identifier> advancementBlacklist = new ArrayList<>(List.of(
+                Identifier.parse("minecraft:story/root"),
+                Identifier.parse("minecraft:nether/root"),
+                Identifier.parse("minecraft:end/root"),
+                Identifier.parse("minecraft:adventure/root"),
+                Identifier.parse("minecraft:husbandry/root")
+        ));
+        @Comment("Entity type ids that will never appear on the mob wheel")
+        public ArrayList<Identifier> mobBlacklist = new ArrayList<>(List.of(
+                Identifier.parse("minecraft:illusioner"),
+                Identifier.parse("minecraft:giant")
+        ));
     }
 
     public static class GameplayCategory {

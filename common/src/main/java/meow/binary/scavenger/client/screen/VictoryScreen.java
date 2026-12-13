@@ -512,10 +512,10 @@ public class VictoryScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean isDoubleClick) {
-        if (event.button() == 0 && isMouseOverSeed(event.x(), event.y()) && !this.seedValue.isEmpty() && !"?".equals(this.seedValue)) {
+        if (event.button() == 1 && isMouseOverSeed(event.x(), event.y()) && !this.seedValue.isEmpty() && !"?".equals(this.seedValue)) {
             Minecraft.getInstance().keyboardHandler.setClipboard(this.seedValue);
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.25f));
-            if (this.minecraft != null && this.minecraft.player != null) {
+            if (this.minecraft.player != null) {
                 this.minecraft.player.sendSystemMessage(Component.translatable("scavenger.victory.seed_copied"));
             }
             return true;

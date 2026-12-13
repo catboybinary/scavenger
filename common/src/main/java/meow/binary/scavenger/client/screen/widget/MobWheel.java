@@ -28,6 +28,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 
+import static meow.binary.scavenger.Scavenger.CONFIG;
+
 public class MobWheel extends AbstractWheel {
     public static final int WIDTH = 132;
     public static final int HEIGHT = 181;
@@ -78,6 +80,10 @@ public class MobWheel extends AbstractWheel {
 
             // Types without default attributes are not living mobs.
             if (!DefaultAttributes.hasSupplier(type)) {
+                continue;
+            }
+
+            if (CONFIG.wheels.mobBlacklist.contains(EntityType.getKey(type))) {
                 continue;
             }
 

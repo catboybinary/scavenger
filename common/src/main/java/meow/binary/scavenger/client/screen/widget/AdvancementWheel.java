@@ -31,6 +31,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import static meow.binary.scavenger.Scavenger.CONFIG;
+
 public class AdvancementWheel extends AbstractWheel {
     public static final Identifier MACHINE = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/advancement_machine.png");
     public static final Identifier MACHINE_BG = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/advancement_machine_bg.png");
@@ -63,6 +65,10 @@ public class AdvancementWheel extends AbstractWheel {
         List<AdvancementEntry> candidates = new ArrayList<>();
 
         for (AdvancementHolder holder : screen.getAvailableAdvancements()) {
+            if (CONFIG.wheels.advancementBlacklist.contains(holder.id())) {
+                continue;
+            }
+
             DisplayInfo display = holder.value().display().orElse(null);
             if (display == null || display.hidden()) {
                 continue;
