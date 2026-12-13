@@ -1,7 +1,11 @@
 package meow.binary.scavenger.client.screen;
 
+import meow.binary.scavenger.client.screen.widget.MobWheel;
+import meow.binary.scavenger.data.ScavengerSavedData;
 import meow.binary.scavenger.registry.Modifiers;
 import net.minecraft.ChatFormatting;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
@@ -11,7 +15,11 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 import java.util.Comparator;
@@ -20,22 +28,28 @@ import java.util.Optional;
 
 public class ManualSelectionScreen extends Screen {
     private final ScavengerWorldCreateScreen parent;
+    private final ScavengerSavedData.GameType gameType;
     private final List<Identifier> modifiers = Modifiers.getIds().stream()
             .sorted(Comparator.comparing(identifier -> Modifiers.getName(identifier).getString()))
             .toList();
 
-    private EditBox itemIdBox;
+    private EditBox targetIdBox;
     private CycleButton<Identifier> modifierButton;
     private Button createButton;
 
     private Item resolvedItem = Items.AIR;
+    private Identifier resolvedMob;
+    private Identifier resolvedAdvancement;
+    private Component resolvedTargetName = Component.empty();
+    private ItemStack previewStack = ItemStack.EMPTY;
     private Identifier resolvedModifier = Modifiers.NONE.getId();
-    private boolean validItem;
+    private boolean validTarget;
     private boolean validModifier;
 
     public ManualSelectionScreen(ScavengerWorldCreateScreen parent) {
         super(Component.translatable("scavenger.manual_selection"));
         this.parent = parent;
+        this.gameType = parent.getGameType();
     }
 
     @Override
@@ -45,12 +59,12 @@ public class ManualSelectionScreen extends Screen {
         int panelX = this.width / 2 - panelWidth / 2;
         int panelY = this.height / 2 - panelHeight / 2;
 
-        this.itemIdBox = new EditBox(this.font, panelX + 20, panelY + 34, panelWidth - 40, 20, Component.translatable("scavenger.item_id"));
-        this.itemIdBox.setMaxLength(128);
-        this.itemIdBox.setHint(Component.literal("minecraft:diamond"));
-        this.itemIdBox.setValue(BuiltInRegistries.ITEM.getKey(parent.getChosenItem()).toString());
-        this.itemIdBox.setResponder(value -> this.updateValidation());
-        this.addRenderableWidget(this.itemIdBox);
+        this.targetIdBox = new EditBox(this.font, panelX + 20, panelY + 34, panelWidth - 40, 20, this.targetLabel());
+        this.targetIdBox.setMaxLength(128);
+        this.targetIdBox.setHint(this.targetHint());
+        this.targetIdBox.setValue(this.initialTargetId());
+        this.targetIdBox.setResponder(value -> this.updateValidation());
+        this.addRenderableWidget(this.targetIdBox);
 
         this.modifierButton = this.addRenderableWidget(
                 CycleButton.builder(Modifiers::getName, parent.getChosenModifier())
@@ -67,20 +81,54 @@ public class ManualSelectionScreen extends Screen {
                 .bounds(panelX + 20, panelY + panelHeight - 40, 128, 20)
                 .build());
 
-        this.createButton = this.addRenderableWidget(Button.builder(Component.translatable("scavenger.create"), button ->
-                        this.parent.createWorld(this.resolvedItem, this.resolvedModifier))
+        this.createButton = this.addRenderableWidget(Button.builder(Component.translatable("scavenger.create"), button -> this.createWorld())
                 .bounds(panelX + panelWidth - 148, panelY + panelHeight - 40, 128, 20)
                 .build());
 
-        this.setInitialFocus(this.itemIdBox);
+        this.setInitialFocus(this.targetIdBox);
         this.updateValidation();
     }
 
-    private void updateValidation() {
-        String itemValue = this.itemIdBox.getValue().trim();
+    private Component targetLabel() {
+        return switch (this.gameType) {
+            case ITEM -> Component.translatable("scavenger.item_id");
+            case MOB -> Component.translatable("scavenger.mob_id");
+            case ADVANCEMENT -> Component.translatable("scavenger.advancement_id");
+        };
+    }
 
-        this.validItem = false;
+    private Component targetHint() {
+        return switch (this.gameType) {
+            case ITEM -> Component.literal("minecraft:diamond");
+            case MOB -> Component.literal("minecraft:pig");
+            case ADVANCEMENT -> Component.literal("minecraft:story/root");
+        };
+    }
+
+    private Component invalidTargetText() {
+        return switch (this.gameType) {
+            case ITEM -> Component.translatable("scavenger.invalid_item");
+            case MOB -> Component.translatable("scavenger.invalid_mob");
+            case ADVANCEMENT -> Component.translatable("scavenger.invalid_advancement");
+        };
+    }
+
+    private String initialTargetId() {
+        return switch (this.gameType) {
+            case ITEM -> BuiltInRegistries.ITEM.getKey(parent.getChosenItem()).toString();
+            case MOB -> parent.getChosenMob().toString();
+            case ADVANCEMENT -> parent.getChosenAdvancement().toString();
+        };
+    }
+
+    private void updateValidation() {
+        this.validTarget = false;
         this.resolvedItem = Items.AIR;
+        this.resolvedMob = null;
+        this.resolvedAdvancement = null;
+        this.resolvedTargetName = Component.empty();
+        this.previewStack = ItemStack.EMPTY;
+
         this.validModifier = this.modifierButton != null;
         if (this.modifierButton != null) {
             this.resolvedModifier = this.modifierButton.getValue();
@@ -88,18 +136,65 @@ public class ManualSelectionScreen extends Screen {
             this.resolvedModifier = Modifiers.NONE.getId();
         }
 
-        Identifier itemId = Identifier.tryParse(itemValue);
-        if (itemId != null) {
-            Optional<Item> item = BuiltInRegistries.ITEM.getOptional(itemId);
-            if (item.isPresent() && item.get() != Items.AIR) {
-                this.validItem = true;
-                this.resolvedItem = item.get();
+        Identifier targetId = Identifier.tryParse(this.targetIdBox.getValue().trim());
+        if (targetId != null) {
+            switch (this.gameType) {
+                case ITEM -> this.validateItem(targetId);
+                case MOB -> this.validateMob(targetId);
+                case ADVANCEMENT -> this.validateAdvancement(targetId);
             }
         }
 
         if (this.createButton != null) {
-            this.createButton.active = this.validItem && this.validModifier;
+            this.createButton.active = this.validTarget && this.validModifier;
         }
+    }
+
+    private void validateItem(Identifier targetId) {
+        Optional<Item> item = BuiltInRegistries.ITEM.getOptional(targetId);
+        if (item.isEmpty() || item.get() == Items.AIR) {
+            return;
+        }
+
+        this.validTarget = true;
+        this.resolvedItem = item.get();
+        this.resolvedTargetName = this.resolvedItem.getName(this.resolvedItem.getDefaultInstance());
+        this.previewStack = this.resolvedItem.getDefaultInstance();
+    }
+
+    private void validateMob(Identifier targetId) {
+        Optional<EntityType<?>> entityType = BuiltInRegistries.ENTITY_TYPE.getOptional(targetId);
+        if (entityType.isEmpty()
+                || entityType.get().getCategory() == MobCategory.MISC
+                || !DefaultAttributes.hasSupplier(entityType.get())) {
+            return;
+        }
+
+        this.validTarget = true;
+        this.resolvedMob = targetId;
+        this.resolvedTargetName = entityType.get().getDescription();
+        this.previewStack = MobWheel.createSpawnEgg(entityType.get());
+    }
+
+    private void validateAdvancement(Identifier targetId) {
+        for (AdvancementHolder holder : this.parent.getAvailableAdvancements()) {
+            if (!holder.id().equals(targetId)) {
+                continue;
+            }
+
+            DisplayInfo display = holder.value().display().orElse(null);
+            if (display != null && !display.hidden()) {
+                this.validTarget = true;
+                this.resolvedAdvancement = targetId;
+                this.resolvedTargetName = display.title();
+                this.previewStack = display.icon().create();
+            }
+            return;
+        }
+    }
+
+    private void createWorld() {
+        this.parent.createWorld(this.resolvedItem, this.resolvedMob, this.resolvedAdvancement, this.resolvedModifier);
     }
 
     @Override
@@ -117,22 +212,22 @@ public class ManualSelectionScreen extends Screen {
 
         guiGraphics.centeredText(this.font, this.title, this.width / 2, panelY + 12, 0xffffffff);
 
-        guiGraphics.text(this.font, Component.translatable("scavenger.item_id"), panelX + 20, panelY + 22, 0xff9fdce7, false);
+        guiGraphics.text(this.font, this.targetLabel(), panelX + 20, panelY + 22, 0xff9fdce7, false);
         guiGraphics.text(this.font, Component.translatable("scavenger.modifier_id"), panelX + 20, panelY + 76, 0xff9fdce7, false);
 
-        Component itemStatus = this.validItem
-                ? this.resolvedItem.getName(this.resolvedItem.getDefaultInstance()).copy().withStyle(ChatFormatting.GREEN)
-                : Component.translatable("scavenger.invalid_item").withStyle(ChatFormatting.RED);
+        Component targetStatus = this.validTarget
+                ? this.resolvedTargetName.copy().withStyle(ChatFormatting.GREEN)
+                : this.invalidTargetText().copy().withStyle(ChatFormatting.RED);
         Component modifierStatus = this.validModifier
                 ? Modifiers.getDescription(this.resolvedModifier).withStyle(ChatFormatting.GREEN)
                 : Component.translatable("scavenger.invalid_modifier").withStyle(ChatFormatting.RED);
 
-        guiGraphics.text(this.font, itemStatus, panelX + 20, panelY + 56, 0xffffffff, false);
+        guiGraphics.text(this.font, targetStatus, panelX + 20, panelY + 56, 0xffffffff, false);
         guiGraphics.text(this.font, modifierStatus, panelX + 20, panelY + 110, 0xffffffff, false);
 
         super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
-        if (this.validItem) {
-            guiGraphics.item(this.resolvedItem.getDefaultInstance(), panelX + panelWidth - 38, panelY + 36);
+        if (!this.previewStack.isEmpty()) {
+            guiGraphics.item(this.previewStack, panelX + panelWidth - 38, panelY + 36);
         }
     }
 
@@ -140,7 +235,7 @@ public class ManualSelectionScreen extends Screen {
     public boolean keyPressed(KeyEvent event) {
         if (event.key() == 257 || event.key() == 335) {
             if (this.createButton.active) {
-                this.parent.createWorld(this.resolvedItem, this.resolvedModifier);
+                this.createWorld();
                 return true;
             }
         }

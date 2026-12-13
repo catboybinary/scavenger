@@ -40,7 +40,7 @@ public class AdvancementWheel extends AbstractWheel {
 
     public static final int WIDTH = 198;
     public static final int HEIGHT = 155;
-    public static final int ENTRY_COUNT = 12;
+    public static final int ENTRY_COUNT = 16;
 
     public static final int INNER_X = 15;
     public static final int INNER_Y = 48;

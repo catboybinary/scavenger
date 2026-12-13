@@ -209,8 +209,10 @@ public class ScavengerWorldCreateScreen extends Screen {
             }
         }
 
-        manualWidget.setPosition(btnsCenterX - 82, this.height - 24);
-        this.addRenderableWidget(manualWidget);
+        if (stage != WheelStage.CHOOSE_WHEEL) {
+            manualWidget.setPosition(btnsCenterX - 82, this.height - 24);
+            this.addRenderableWidget(manualWidget);
+        }
 
         if (autoCreateOnInit) {
             if (autoCreateWorldName != null && !autoCreateWorldName.isBlank()) {
@@ -349,6 +351,16 @@ public class ScavengerWorldCreateScreen extends Screen {
         } finally {
             creatingVanillaWorld = false;
         }
+    }
+
+    public void createWorld(Item item, Identifier mob, Identifier advancement, Identifier modifier) {
+        if (mob != null) {
+            this.chosenMob = mob;
+        }
+        if (advancement != null) {
+            this.chosenAdvancement = advancement;
+        }
+        this.createWorld(item, modifier);
     }
 
     public static boolean isCreatingVanillaWorld() {

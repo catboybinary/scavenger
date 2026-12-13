@@ -8,6 +8,7 @@ import it.hurts.shatterbyte.shatterlib.util.ShatterColor;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.client.particle.StarUIParticle;
 import meow.binary.scavenger.client.screen.ScavengerWorldCreateScreen;
+import meow.binary.scavenger.data.ScavengerSavedData;
 import meow.binary.scavenger.registry.Modifiers;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -52,7 +53,7 @@ public class ModifierWheel extends AbstractWheel {
                 .filter(id -> !Scavenger.CONFIG.gameplay.modifierBlacklist.contains(id))
                 .toList());
 
-        if (screen.getChosenItem() == Items.DRAGON_EGG) {
+        if (screen.getChosenItem() == Items.DRAGON_EGG && screen.getGameType().equals(ScavengerSavedData.GameType.ITEM) || screen.getGameType().equals(ScavengerSavedData.GameType.ADVANCEMENT)) {
             filteredModifiers.remove(Modifiers.TWICE.getId());
             filteredModifiers.remove(Modifiers.THRICE.getId());
         }
