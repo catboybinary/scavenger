@@ -72,6 +72,27 @@ public abstract class AbstractWheel extends AbstractWidget {
         this.revealScale = revealScale;
     }
 
+    public boolean isRevealing() {
+        return revealScale > 0.05f;
+    }
+
+    /**
+     * Hides the reveal popup. The reveal stays on screen after a spin until this is called, which
+     * normally happens when the player presses the Next button.
+     */
+    public void hideReveal() {
+        if (!isRevealing()) {
+            revealScale = 0f;
+            return;
+        }
+
+        scaleTween.kill();
+        scaleTween = Tween.create();
+        scaleTween.setTransitionType(TransitionType.CUBIC);
+        scaleTween.tweenMethod(this::setRevealScale, revealScale, 0f, 0.25d).setEaseType(EaseType.EASE_IN);
+        scaleTween.start();
+    }
+
     public boolean isDone() {
         return isDone;
     }
@@ -139,9 +160,24 @@ public abstract class AbstractWheel extends AbstractWidget {
         rolling = false;
         applySelection();
 
-        if (shouldRevealEntry()) {
+        if (shouldRevealEntry() && hasRevealEntry()) {
             revealEntry();
         }
+    }
+
+    /**
+     * Whether there is a selected entry worth showing in the reveal popup.
+     */
+    protected boolean hasRevealEntry() {
+        return !getCurrentEntryName().getString().isEmpty();
+    }
+
+    /**
+     * Optional second line of text shown below the entry name in the reveal popup. Wheels can
+     * override this to show extra information, such as an advancement description.
+     */
+    protected Component getCurrentEntryDescription() {
+        return null;
     }
 
     protected void revealEntry() {
@@ -149,17 +185,15 @@ public abstract class AbstractWheel extends AbstractWidget {
         scaleTween = Tween.create();
         scaleTween.setTransitionType(TransitionType.CUBIC);
         scaleTween.tweenMethod(this::setRevealScale, 0f, 3f, 0.75d).setEaseType(EaseType.EASE_OUT);
-        scaleTween.tweenInterval(1);
-        scaleTween.tweenMethod(this::setRevealScale, 3f, 0f, 0.75).setEaseType(EaseType.EASE_IN);
         scaleTween.start();
     }
 
     protected void renderReveal(GuiGraphicsExtractor guiGraphics) {
-        guiGraphics.pose().pushMatrix();
-        if (revealScale <= 0.05f) {
+        if (revealScale <= 0.05f || !hasRevealEntry()) {
             return;
         }
 
+        guiGraphics.pose().pushMatrix();
         ShatterColor color = new ShatterColor(0x88000000);
         guiGraphics.fill(0, 0, screen.width, screen.height, color.multiply(1,1,1, revealScale/3f).getARGB());
         Font font = Minecraft.getInstance().font;
@@ -175,6 +209,15 @@ public abstract class AbstractWheel extends AbstractWidget {
         for (FormattedCharSequence sequence : list) {
             guiGraphics.text(font, sequence, -font.width(sequence) / 2, y, 0xffffffff, true);
             y += 10;
+        }
+        Component description = getCurrentEntryDescription();
+        if (description != null && !description.getString().isEmpty()) {
+            guiGraphics.pose().scale(0.66f);
+            y = (int) (y * 1.5f) + 4;
+            for (FormattedCharSequence sequence : font.split(description, 192)) {
+                guiGraphics.text(font, sequence, -font.width(sequence) / 2, y, 0xffffffff, true);
+                y += 9;
+            }
         }
         guiGraphics.pose().popMatrix();
     }

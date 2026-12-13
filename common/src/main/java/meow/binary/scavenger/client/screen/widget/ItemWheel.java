@@ -143,9 +143,9 @@ public class ItemWheel extends AbstractWheel {
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 2f));
         }
 
-        renderReveal(guiGraphics);
 
         guiGraphics.pose().popMatrix();
+        renderReveal(guiGraphics);
     }
 
     @Override

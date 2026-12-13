@@ -126,6 +126,8 @@ public class ScavengerWorldCreateScreen extends Screen {
         boolean skip = Scavenger.CONFIG.gameplay.skipModifierWheel;
 
         nextWidget = Button.builder(skip ? Component.translatable("scavenger.create") : Component.translatable("scavenger.next_widget"), button -> {
+                    this.hideFirstWheelReveal();
+
                     if (skip) {
                         this.createWorld();
                         return;
@@ -161,8 +163,10 @@ public class ScavengerWorldCreateScreen extends Screen {
                 .size(80,20)
                 .build();
 
-        manualWidget = Button.builder(Component.translatable("scavenger.manual_selection"), button ->
-                        this.minecraft.gui.setScreen(new ManualSelectionScreen(this))
+        manualWidget = Button.builder(Component.translatable("scavenger.manual_selection"), button -> {
+                            this.hideFirstWheelReveal();
+                            this.minecraft.gui.setScreen(new ManualSelectionScreen(this));
+                        }
                 )
                 .size(80, 20)
                 .build();
@@ -323,6 +327,18 @@ public class ScavengerWorldCreateScreen extends Screen {
     public Collection<AdvancementHolder> getAvailableAdvancements() {
         WorldCreationContext settings = this.createWorldScreen.getUiState().getSettings();
         return settings.dataPackResources().getAdvancements().getAllAdvancements();
+    }
+
+    private void hideFirstWheelReveal() {
+        if (firstWheel != null) {
+            firstWheel.hideReveal();
+        }
+    }
+
+    @Override
+    public void onClose() {
+        this.hideFirstWheelReveal();
+        super.onClose();
     }
 
     public void createWorld() {

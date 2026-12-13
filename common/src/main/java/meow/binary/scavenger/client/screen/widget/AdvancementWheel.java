@@ -209,38 +209,9 @@ public class AdvancementWheel extends AbstractWheel {
     }
 
     @Override
-    protected void renderReveal(GuiGraphicsExtractor guiGraphics) {
-        guiGraphics.pose().pushMatrix();
+    protected Component getCurrentEntryDescription() {
         AdvancementEntry entry = getCurrentEntry();
-        if (revealScale < 0.05 || entry == null) {
-            return;
-        }
-        Font font = Minecraft.getInstance().font;
-
-        ShatterColor color = new ShatterColor(0x88000000);
-        guiGraphics.fill(0, 0, screen.width, screen.height, color.multiply(1,1,1, revealScale/3f).getARGB());
-        ItemStack stack = getCurrentEntryStack();
-        guiGraphics.pose().translate(this.width / 2f + this.getX(), this.height / 2f + this.getY());
-        guiGraphics.pose().scale(revealScale);
-        //guiGraphics.blit(RenderPipelines.GUI_TEXTURED, SHADOW, -16, -16, 0, 0, 32, 32, 32, 32, 0xffffffff);
-        guiGraphics.item(stack, -8, -8);
-        Component name = getCurrentEntryName();
-        List<FormattedCharSequence> list = font.split(name, 192 / 2);
-        guiGraphics.pose().scale(0.5f);
-        int y = 20;
-        for (FormattedCharSequence sequence : list) {
-            guiGraphics.text(font, sequence, -font.width(sequence) / 2, y, 0xffffffff, true);
-            y += 9;
-        }
-        guiGraphics.pose().scale(0.66f);
-        y *= 1.5f;
-        y += 4;
-        List<FormattedCharSequence> description = font.split(getCurrentEntry().description(), 192);
-        for (FormattedCharSequence sequence : description) {
-            guiGraphics.text(font, sequence, -font.width(sequence) / 2, y, 0xffffffff, true);
-            y += 9;
-        }
-        guiGraphics.pose().popMatrix();
+        return entry == null ? null : entry.description();
     }
 
     private void renderSlot(GuiGraphicsExtractor guiGraphics, Font font, AdvancementEntry entry,
@@ -338,11 +309,6 @@ public class AdvancementWheel extends AbstractWheel {
         if (entry != null) {
             screen.setChosenAdvancement(entry.id());
         }
-    }
-
-    @Override
-    protected boolean shouldRevealEntry() {
-        return true;
     }
 
     private AdvancementEntry getCurrentEntry() {
