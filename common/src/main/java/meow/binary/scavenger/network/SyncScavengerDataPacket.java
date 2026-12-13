@@ -4,6 +4,7 @@ import it.hurts.shatterbyte.shatterlib.module.network.Packet;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.data.AdvancementEntry;
 import meow.binary.scavenger.data.ScavengerSavedData;
+import net.minecraft.advancements.AdvancementType;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.StreamCodec;
@@ -52,6 +53,7 @@ public class SyncScavengerDataPacket extends Packet {
         this.worldSeed = buf.readLong();
         this.advancement = new AdvancementEntry(
                 buf.readIdentifier(),
+                AdvancementType.STREAM_CODEC.decode(buf),
                 ComponentSerialization.STREAM_CODEC.decode(buf),
                 ComponentSerialization.STREAM_CODEC.decode(buf),
                 ItemStack.OPTIONAL_STREAM_CODEC.decode(buf)
@@ -78,6 +80,7 @@ public class SyncScavengerDataPacket extends Packet {
         buf.writeBoolean(isWin);
         buf.writeLong(worldSeed);
         buf.writeIdentifier(advancement.id());
+        AdvancementType.STREAM_CODEC.encode(buf, advancement.type());
         ComponentSerialization.STREAM_CODEC.encode(buf, advancement.name());
         ComponentSerialization.STREAM_CODEC.encode(buf, advancement.description());
         ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, advancement.icon());

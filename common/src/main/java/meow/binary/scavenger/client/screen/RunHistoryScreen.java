@@ -3,7 +3,9 @@ package meow.binary.scavenger.client.screen;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.client.RunHistory;
 import meow.binary.scavenger.client.RunRecord;
+import meow.binary.scavenger.client.TargetDisplayResolver;
 import meow.binary.scavenger.client.screen.widget.RunRecordWidget;
+import meow.binary.scavenger.data.ScavengerSavedData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -24,7 +26,7 @@ import java.util.Set;
 public class RunHistoryScreen extends Screen {
     private static final int PANEL_WIDTH = 228;
     private static final int COLUMN_WIDTH = 96;
-    private static final int TOP_PADDING = 28;
+    private static final int TOP_PADDING = 48;
     private static final int HEADER_HEIGHT = 12;
     private static final int ROW_HEIGHT = 32;
     private static final int ROW_GAP = 4;
@@ -34,6 +36,7 @@ public class RunHistoryScreen extends Screen {
     private final Screen parent;
     private final List<RunRecordWidget> bestWidgets = new ArrayList<>();
     private final List<RunRecordWidget> worstWidgets = new ArrayList<>();
+    private ScavengerSavedData.GameType category = ScavengerSavedData.GameType.ITEM;
     private int itemsFound;
     private int itemsTotal = 0;
 
@@ -43,8 +46,13 @@ public class RunHistoryScreen extends Screen {
     private boolean empty;
 
     public RunHistoryScreen(Screen parent) {
+        this(parent, ScavengerSavedData.GameType.ITEM);
+    }
+
+    public RunHistoryScreen(Screen parent, ScavengerSavedData.GameType category) {
         super(Component.translatable("scavenger.run_history"));
         this.parent = parent;
+        this.category = category;
         this.rebuild();
     }
 
@@ -52,24 +60,30 @@ public class RunHistoryScreen extends Screen {
         bestWidgets.clear();
         worstWidgets.clear();
         List<RunRecord> sorted = new ArrayList<>(RunHistory.scanAndMerge());
+        sorted.removeIf(record -> record.gameType() != category);
         sorted.sort(Comparator.comparingDouble(RunRecord::totalSeconds));
 
-        Set<Identifier> uniqueItems = new HashSet<>();
-        for (RunRecord record : sorted) {
-            uniqueItems.add(record.itemId());
-        }
-        this.itemsFound = uniqueItems.size();
+        this.empty = sorted.isEmpty();
+        this.itemsFound = 0;
+        this.itemsTotal = 0;
 
-        if (Minecraft.getInstance().level != null) {
-            try {
-                this.itemsTotal = countRollableItems(uniqueItems);
-            } catch (Exception _) {
+        if (category == ScavengerSavedData.GameType.ITEM) {
+            Set<Identifier> uniqueItems = new HashSet<>();
+            for (RunRecord record : sorted) {
+                uniqueItems.add(record.itemId());
+            }
+            this.itemsFound = uniqueItems.size();
+
+            if (Minecraft.getInstance().level != null) {
+                try {
+                    this.itemsTotal = countRollableItems(uniqueItems);
+                } catch (Exception _) {
+                }
             }
         }
 
         int total = sorted.size();
         if (total == 0) {
-            this.empty = true;
             return;
         }
 
@@ -110,6 +124,12 @@ public class RunHistoryScreen extends Screen {
         int worstColX = panelX + 6 + COLUMN_WIDTH + COLUMN_GAP;
         int rowsY = panelY + TOP_PADDING + HEADER_HEIGHT;
 
+        this.addRenderableWidget(Button.builder(
+                        Component.translatable("scavenger.run_history.category", TargetDisplayResolver.categoryName(category)),
+                        this::cycleCategory)
+                .bounds(this.width / 2 - 65, panelY + 24, 130, 16)
+                .build());
+
         for (int i = 0; i < bestWidgets.size(); i++) {
             RunRecordWidget widget = bestWidgets.get(i);
             widget.setPosition(bestColX, rowsY + i * rowStep);
@@ -133,7 +153,12 @@ public class RunHistoryScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         guiGraphics.fill(0, 0, this.width, this.height, 0x99000000);
-        guiGraphics.fillGradient(0, 0, this.width, this.height, 0x55fdcd23, 0x11000000);
+        int accentGlowColor = switch (category) {
+            case MOB -> 0x5527b2e1;
+            case ADVANCEMENT -> 0x55a2b326;
+            default -> 0x55fdcd23;
+        };
+        guiGraphics.fillGradient(0, 0, this.width, this.height, accentGlowColor, 0x11000000);
         //guiGraphics.fill(0, 0, this.width, this.height, 0x77000000);
         //guiGraphics.fill(panelX - 4, panelY - 4, panelX + PANEL_WIDTH + 4, panelY + panelHeight + 4, 0xaa000000);
         //guiGraphics.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + panelHeight, 0xee1a222b);
@@ -170,6 +195,21 @@ public class RunHistoryScreen extends Screen {
     @Override
     public void onClose() {
         this.minecraft.gui.setScreen(this.parent);
+    }
+
+    public ScavengerSavedData.GameType getCategory() {
+        return category;
+    }
+
+    private void cycleCategory(Button button) {
+        category = TargetDisplayResolver.nextCategory(category);
+        rebuild();
+        this.minecraft.execute(this::rebuildWidgets);
+    }
+
+    public void refreshCategory() {
+        rebuild();
+        this.minecraft.execute(this::rebuildWidgets);
     }
 
     private static int countRollableItems(Set<Identifier> foundItems) {

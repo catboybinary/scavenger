@@ -68,7 +68,7 @@ public class AdvancementWheel extends AbstractWheel {
                 continue;
             }
 
-            candidates.add(new AdvancementEntry(holder.id(), display.title(), display.description(), display.icon().create()));
+            candidates.add(new AdvancementEntry(holder.id(), display.type(), display.title(), display.description(), display.icon().create()));
         }
 
         Collections.shuffle(candidates, screen.random);

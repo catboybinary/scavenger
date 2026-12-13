@@ -6,6 +6,7 @@ import it.hurts.shatterbyte.shatterlib.client.animation.easing.TransitionType;
 import it.hurts.shatterbyte.shatterlib.util.ShatterColor;
 import meow.binary.scavenger.client.RunRecord;
 import meow.binary.scavenger.client.ScavengerTimeFormat;
+import meow.binary.scavenger.client.TargetDisplayResolver;
 import meow.binary.scavenger.registry.Modifiers;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -14,7 +15,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -73,11 +73,8 @@ public class RunRecordWidget extends AbstractWidget {
         String time = ScavengerTimeFormat.format(record.winTimestamp(), record.modifierId(), false);
         String worldName = record.levelId();
         String modifierName = Modifiers.getName(record.modifierId()).getString();
-        ItemStack itemStack = null;
-
-        try {
-            itemStack = new ItemStack(BuiltInRegistries.ITEM.getValue(record.itemId()));
-        } catch (Throwable _) {}
+        TargetDisplayResolver.TargetDisplay display = TargetDisplayResolver.resolveRecord(record);
+        ItemStack itemStack = display.icon();
 
         ShatterColor timeColor;
         switch (placeIndex) {
@@ -114,7 +111,7 @@ public class RunRecordWidget extends AbstractWidget {
 
         guiGraphics.fill(0, 0, this.getWidth(), this.getHeight(), withAlpha(0xff000000, (int) ((0x55)*alpha)));
 
-        if (revealProgress > 0 && itemStack != null) {
+        if (revealProgress > 0 && !itemStack.isEmpty()) {
             double bobtime = (System.currentTimeMillis() / 1000d + placeIndex) * 2;
             double bob = Math.sin(bobtime) * 2;
             double rotate = Math.cos(bobtime) * 0.15f;
@@ -166,7 +163,7 @@ public class RunRecordWidget extends AbstractWidget {
 
         if (isHovered()) {
             List<FormattedCharSequence> tooltip = new ArrayList<>();
-            tooltip.add(itemStack == null ? Component.literal(record.itemId().toString()).getVisualOrderText() : itemStack.getStyledHoverName().getVisualOrderText());
+            tooltip.add(display.name().copy().getVisualOrderText());
             if (record.multiplayer()) {
                 tooltip.add(Component.translatable("scavenger.run_history.multiplayer").withStyle(ChatFormatting.AQUA).getVisualOrderText());
             }

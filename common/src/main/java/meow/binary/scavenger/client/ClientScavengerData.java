@@ -4,6 +4,7 @@ import meow.binary.scavenger.data.AdvancementEntry;
 import meow.binary.scavenger.data.ScavengerSavedData;
 import meow.binary.scavenger.data.modifier.ScavengerModifier;
 import meow.binary.scavenger.registry.Modifiers;
+import net.minecraft.advancements.AdvancementType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -62,6 +63,6 @@ public class ClientScavengerData {
     }
 
     private static AdvancementEntry defaultAdvancement(Identifier id) {
-        return new AdvancementEntry(id, Component.empty(), Component.empty(), ItemStack.EMPTY);
+        return new AdvancementEntry(id, AdvancementType.TASK, Component.empty(), Component.empty(), ItemStack.EMPTY);
     }
 }

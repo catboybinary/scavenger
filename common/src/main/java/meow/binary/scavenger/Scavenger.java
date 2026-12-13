@@ -12,14 +12,18 @@ import meow.binary.scavenger.data.modifier.ScavengerModifier;
 import meow.binary.scavenger.network.SyncRunRecordPacket;
 import meow.binary.scavenger.network.SyncScavengerDataPacket;
 import meow.binary.scavenger.registry.Modifiers;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.AdvancementType;
 import net.minecraft.advancements.DisplayInfo;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -94,16 +98,16 @@ public final class Scavenger {
     private static AdvancementEntry resolveAdvancement(MinecraftServer server, ScavengerSavedData data) {
         Identifier targetId = data.getTargetId();
         if (data.getGameType() != ScavengerSavedData.GameType.ADVANCEMENT) {
-            return new AdvancementEntry(targetId, Component.empty(), Component.empty(), ItemStack.EMPTY);
+            return new AdvancementEntry(targetId, AdvancementType.TASK, Component.empty(), Component.empty(), ItemStack.EMPTY);
         }
 
         AdvancementHolder holder = server.getAdvancements().get(targetId);
         DisplayInfo display = holder == null ? null : holder.value().display().orElse(null);
         if (display == null) {
-            return new AdvancementEntry(targetId, Component.literal(targetId.toString()), Component.empty(), ItemStack.EMPTY);
+            return new AdvancementEntry(targetId, AdvancementType.TASK, Component.literal(targetId.toString()), Component.empty(), ItemStack.EMPTY);
         }
 
-        return new AdvancementEntry(targetId, display.title(), display.description(), display.icon().create());
+        return new AdvancementEntry(targetId, display.type(), display.title(), display.description(), display.icon().create());
     }
 
     private static void refreshSingularityState(ScavengerSavedData data) {
@@ -111,29 +115,47 @@ public final class Scavenger {
     }
 
     private static void checkWinCondition(ServerPlayer player, ScavengerSavedData data) {
-        int itemCount = getItemCount(data.getModifierId());
+        ServerLevel level = player.level();
+        int count = getItemCount(data.getModifierId());
 
-        boolean hasItem = player.getInventory().countItem(data.getItem()) >= itemCount;
-        boolean hasWon = hasItem && (!data.getModifierId().equals(Modifiers.FINALIST.getId()) || hasKilledDragon(player));
-        if (hasWon) {
-            data.win(player.level().getGameTime());
-            MinecraftServer server = player.level().getServer();
-            SyncScavengerDataPacket packet = new SyncScavengerDataPacket(data.getGameType(), data.getTargetId(), data.getModifierId(), data.getWinTimestamp(), true, player.level().getSeed(), resolveAdvancement(server, data));
-            server.saveEverything(true, false, false);
+        boolean hasWon = switch (data.getGameType()) {
+            case ITEM -> {
+                boolean hasItem = player.getInventory().countItem(data.getItem()) >= count;
+                yield hasItem && (!data.getModifierId().equals(Modifiers.FINALIST.getId()) || hasKilledDragon(player));
+            }
+            case MOB -> player.getStats().getValue(Stats.ENTITY_KILLED, BuiltInRegistries.ENTITY_TYPE.getValue(data.getTargetId())) >= count;
+            case ADVANCEMENT -> {
+                AdvancementHolder advancementHolder = level.getServer().getAdvancements().get(data.getTargetId());
+                if (advancementHolder == null) {
+                    yield false;
+                }
 
-            Collection<ServerPlayer> players = server.getPlayerList().getPlayers();
-            ShatterLibNetwork.sendToPlayers(players, packet);
+                yield player.getAdvancements().getOrStartProgress(advancementHolder).isDone();
+            }
+        };
 
-            SyncRunRecordPacket recordPacket = new SyncRunRecordPacket(
-                    server.getWorldPath(LevelResource.LEVEL_DATA_FILE).getParent().getFileName().toString(),
-                    data.getItemId(),
-                    data.getModifierId(),
-                    data.getWinTimestamp(),
-                    Optional.of(player.level().getSeed()),
-                    players.size() > 1
-            );
-            ShatterLibNetwork.sendToPlayers(players, recordPacket);
+        if (!hasWon) {
+            return;
         }
+
+        data.win(player.level().getGameTime());
+        MinecraftServer server = player.level().getServer();
+        SyncScavengerDataPacket packet = new SyncScavengerDataPacket(data.getGameType(), data.getTargetId(), data.getModifierId(), data.getWinTimestamp(), true, player.level().getSeed(), resolveAdvancement(server, data));
+        server.saveEverything(true, false, false);
+
+        Collection<ServerPlayer> players = server.getPlayerList().getPlayers();
+        ShatterLibNetwork.sendToPlayers(players, packet);
+
+        SyncRunRecordPacket recordPacket = new SyncRunRecordPacket(
+                server.getWorldPath(LevelResource.LEVEL_DATA_FILE).getParent().getFileName().toString(),
+                data.getGameType(),
+                data.getTargetId(),
+                data.getModifierId(),
+                data.getWinTimestamp(),
+                Optional.of(player.level().getSeed()),
+                players.size() > 1
+        );
+        ShatterLibNetwork.sendToPlayers(players, recordPacket);
     }
 
     private static boolean hasKilledDragon(ServerPlayer player) {

@@ -113,7 +113,8 @@ public class RunHistory {
         String levelId = directory.directoryName();
         Optional<Long> boxedSeed = seed.isPresent() ? Optional.of(seed.getAsLong()) : Optional.empty();
 
-        RunRecord record = RunRecord.create(levelId, savedData.getItemId(), savedData.getModifierId(), savedData.getWinTimestamp(), boxedSeed);
+        RunRecord record = RunRecord.create(levelId, savedData.getTargetId(), savedData.getModifierId(), savedData.getWinTimestamp(),
+                boxedSeed, false, savedData.getGameType());
         if (!deletedSigs.contains(record.sig())) {
             //byLevelId.entrySet().removeIf(entry -> !entry.getKey().equals(levelId) && sameRun(entry.getValue(), record));
             byLevelId.put(levelId, record);

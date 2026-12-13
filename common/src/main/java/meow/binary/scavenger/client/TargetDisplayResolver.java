@@ -3,6 +3,9 @@ package meow.binary.scavenger.client;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.data.AdvancementEntry;
 import meow.binary.scavenger.data.ScavengerSavedData;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.DisplayInfo;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -21,8 +24,7 @@ public final class TargetDisplayResolver {
     }
 
     public static TargetDisplay resolve(ScavengerSavedData.GameType gameType, Identifier targetId, Identifier modifierId,
-                                        AdvancementEntry advancement) {
-        return switch (gameType) {
+                                        AdvancementEntry advancement) {        return switch (gameType) {
             case ITEM -> {
                 Optional<Item> item = BuiltInRegistries.ITEM.getOptional(targetId);
                 int count = modifierId == null ? 1 : Scavenger.getItemCount(modifierId);
@@ -69,6 +71,48 @@ public final class TargetDisplayResolver {
             case ADVANCEMENT -> advancement == null
                     ? Component.literal(String.valueOf(targetId))
                     : advancement.name().copy();
+        };
+    }
+
+    /**
+     * Resolves the display data for a run-history record. Advancement records only store the id, so
+     * the client sync is used when it is available; otherwise the record falls back to its raw id.
+     */
+    public static TargetDisplay resolveRecord(RunRecord record) {
+        AdvancementEntry advancement = record.gameType() == ScavengerSavedData.GameType.ADVANCEMENT
+                ? resolveClientAdvancement(record.itemId())
+                : null;
+        return resolve(record.gameType(), record.itemId(), record.modifierId(), advancement);
+    }
+
+    private static AdvancementEntry resolveClientAdvancement(Identifier id) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.getConnection() == null) {
+            return null;
+        }
+
+        AdvancementHolder holder = minecraft.getConnection().getAdvancements().get(id);
+        DisplayInfo display = holder == null ? null : holder.value().display().orElse(null);
+        if (display == null) {
+            return null;
+        }
+
+        return new AdvancementEntry(id, display.type(), display.title(), display.description(), display.icon().create());
+    }
+
+    public static Component categoryName(ScavengerSavedData.GameType gameType) {
+        return switch (gameType) {
+            case ITEM -> Component.translatable("scavenger.run_history.category.item");
+            case MOB -> Component.translatable("scavenger.run_history.category.mob");
+            case ADVANCEMENT -> Component.translatable("scavenger.run_history.category.advancement");
+        };
+    }
+
+    public static ScavengerSavedData.GameType nextCategory(ScavengerSavedData.GameType gameType) {
+        return switch (gameType) {
+            case ITEM -> ScavengerSavedData.GameType.MOB;
+            case MOB -> ScavengerSavedData.GameType.ADVANCEMENT;
+            case ADVANCEMENT -> ScavengerSavedData.GameType.ITEM;
         };
     }
 

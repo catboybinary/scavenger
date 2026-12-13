@@ -3,6 +3,8 @@ package meow.binary.scavenger.client.screen;
 import meow.binary.scavenger.client.RunHistory;
 import meow.binary.scavenger.client.RunRecord;
 import meow.binary.scavenger.client.ScavengerTimeFormat;
+import meow.binary.scavenger.client.TargetDisplayResolver;
+import meow.binary.scavenger.data.ScavengerSavedData;
 import meow.binary.scavenger.registry.Modifiers;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -10,7 +12,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
@@ -21,13 +22,15 @@ import java.util.List;
 
 public class DetailsScreen extends Screen {
     private static final int ROW_HEIGHT = 12;
-    private static final int TOP_PADDING = 28;
+    private static final int TOP_PADDING = 48;
     private static final int BOTTOM_PADDING = 36;
     private static final int PADDING = 8;
     private static final int SCROLLBAR_WIDTH = 4;
 
     private final RunHistoryScreen prevScreen;
-    private final List<RunRecord> records;
+    private final List<RunRecord> allRecords;
+    private final List<RunRecord> records = new ArrayList<>();
+    private ScavengerSavedData.GameType category;
 
     private int panelX, panelY, panelWidth, panelHeight;
     private int listX, listY, listWidth, listHeight;
@@ -46,7 +49,9 @@ public class DetailsScreen extends Screen {
 
         List<RunRecord> sorted = new ArrayList<>(RunHistory.scanAndMerge());
         sorted.sort(Comparator.comparingDouble(RunRecord::totalSeconds));
-        this.records = sorted;
+        this.allRecords = sorted;
+        this.category = prevScreen.getCategory();
+        this.applyFilter();
     }
 
     @Override
@@ -66,6 +71,11 @@ public class DetailsScreen extends Screen {
 
         recalculateScroll();
 
+        this.addRenderableWidget(Button.builder(
+                        Component.translatable("scavenger.run_history.category", TargetDisplayResolver.categoryName(category)),
+                        this::cycleCategory)
+                .bounds(this.width / 2 - 65, panelY + 24, 130, 16)
+                .build());
         this.addRenderableWidget(Button.builder(Component.translatable("gui.back"), button -> this.onClose())
                 .bounds(this.width / 2 - 82, panelY + panelHeight - 26, 80, 20)
                 .build());
@@ -99,8 +109,9 @@ public class DetailsScreen extends Screen {
                 ItemStack stack = null;
                 String itemName;
                 try {
-                    stack = new ItemStack(BuiltInRegistries.ITEM.getValue(record.itemId()));
-                    itemName = stack.getStyledHoverName().getString();
+                    TargetDisplayResolver.TargetDisplay display = TargetDisplayResolver.resolveRecord(record);
+                    stack = display.icon();
+                    itemName = display.name().getString();
                 } catch (Throwable _) {
                     itemName = record.itemId().toString();
                 }
@@ -129,7 +140,7 @@ public class DetailsScreen extends Screen {
                 }
 
                 guiGraphics.text(this.font, itemName, nameX, rowY + 1, 0xffcccccc, false);
-                if (stack != null) {
+                if (stack != null && !stack.isEmpty()) {
                     guiGraphics.pose().pushMatrix();
                     guiGraphics.pose().translate(itemX + 1, rowY + 1);
                     guiGraphics.pose().scale(0.5f);
@@ -145,16 +156,16 @@ public class DetailsScreen extends Screen {
 
             RunRecord hovered = getHoveredRecord(mouseX, mouseY);
             if (hovered != null) {
-                ItemStack tooltipStack = null;
-                try {
-                    tooltipStack = new ItemStack(BuiltInRegistries.ITEM.getValue(hovered.itemId()));
-                } catch (Throwable _) {}
+                TargetDisplayResolver.TargetDisplay display = TargetDisplayResolver.resolveRecord(hovered);
+                ItemStack tooltipStack = display.icon();
                 List<FormattedCharSequence> tooltip = new ArrayList<>();
-                if (tooltipStack != null) {
+                if (!tooltipStack.isEmpty()) {
                     for (Component component : Screen.getTooltipFromItem(this.minecraft, tooltipStack)) {
                         tooltip.add(component.getVisualOrderText());
                     }
                     tooltip.add(FormattedCharSequence.EMPTY);
+                } else {
+                    tooltip.add(display.name().copy().getVisualOrderText());
                 }
                 tooltip.add(Modifiers.getName(hovered.modifierId()).withStyle(ChatFormatting.GRAY).getVisualOrderText());
                 tooltip.add(Component.literal(hovered.levelId()).getVisualOrderText());
@@ -283,11 +294,29 @@ public class DetailsScreen extends Screen {
 
     private void toggleSort(Button button) {
         ascending = !ascending;
-        records.sort(ascending
-                ? Comparator.comparingDouble(RunRecord::totalSeconds)
-                : Comparator.comparingDouble(RunRecord::totalSeconds).reversed());
+        applyFilter();
         scrollOffset = 0;
 
         button.setMessage(Component.translatable("scavenger.run_history.sort", ascending?"↑":"↓"));
+    }
+
+    private void cycleCategory(Button button) {
+        category = TargetDisplayResolver.nextCategory(category);
+        applyFilter();
+        confirmRecord = null;
+        scrollOffset = 0;
+        this.minecraft.execute(this::rebuildWidgets);
+    }
+
+    private void applyFilter() {
+        records.clear();
+        for (RunRecord record : allRecords) {
+            if (record.gameType() == category) {
+                records.add(record);
+            }
+        }
+        records.sort(ascending
+                ? Comparator.comparingDouble(RunRecord::totalSeconds)
+                : Comparator.comparingDouble(RunRecord::totalSeconds).reversed());
     }
 }

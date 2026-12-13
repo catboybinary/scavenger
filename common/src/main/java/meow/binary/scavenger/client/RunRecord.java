@@ -2,6 +2,7 @@ package meow.binary.scavenger.client;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import meow.binary.scavenger.data.ScavengerSavedData;
 import net.minecraft.resources.Identifier;
 
 import javax.crypto.Mac;
@@ -13,7 +14,7 @@ import java.util.HexFormat;
 import java.util.Optional;
 
 public record RunRecord(String levelId, Identifier itemId, Identifier modifierId, long winTimestamp,
-                         Optional<Long> seed, String sig, boolean multiplayer) {
+                         Optional<Long> seed, String sig, boolean multiplayer, ScavengerSavedData.GameType gameType) {
     private static final String HMAC_ALGORITHM = "HmacSHA256";
     private static final String HMAC_KEY = "meow.binary.scavenger.run_history.v1";
 
@@ -25,15 +26,21 @@ public record RunRecord(String levelId, Identifier itemId, Identifier modifierId
                     Codec.LONG.fieldOf("winTimestamp").forGetter(RunRecord::winTimestamp),
                     Codec.LONG.optionalFieldOf("seed").forGetter(RunRecord::seed),
                     Codec.STRING.fieldOf("sig").forGetter(RunRecord::sig),
-                    Codec.BOOL.optionalFieldOf("multiplayer", false).forGetter(RunRecord::multiplayer)
+                    Codec.BOOL.optionalFieldOf("multiplayer", false).forGetter(RunRecord::multiplayer),
+                    ScavengerSavedData.GameType.CODEC.optionalFieldOf("gameType", ScavengerSavedData.GameType.ITEM).forGetter(RunRecord::gameType)
             ).apply(instance, RunRecord::new));
 
     public static RunRecord create(String levelId, Identifier itemId, Identifier modifierId, long winTimestamp, Optional<Long> seed) {
-        return create(levelId, itemId, modifierId, winTimestamp, seed, false);
+        return create(levelId, itemId, modifierId, winTimestamp, seed, false, ScavengerSavedData.GameType.ITEM);
     }
 
     public static RunRecord create(String levelId, Identifier itemId, Identifier modifierId, long winTimestamp, Optional<Long> seed, boolean multiplayer) {
-        return new RunRecord(levelId, itemId, modifierId, winTimestamp, seed, sign(levelId, itemId, modifierId, winTimestamp, seed, multiplayer), multiplayer);
+        return create(levelId, itemId, modifierId, winTimestamp, seed, multiplayer, ScavengerSavedData.GameType.ITEM);
+    }
+
+    public static RunRecord create(String levelId, Identifier itemId, Identifier modifierId, long winTimestamp,
+                                   Optional<Long> seed, boolean multiplayer, ScavengerSavedData.GameType gameType) {
+        return new RunRecord(levelId, itemId, modifierId, winTimestamp, seed, sign(levelId, itemId, modifierId, winTimestamp, seed, multiplayer), multiplayer, gameType);
     }
 
     public boolean isAuthentic() {

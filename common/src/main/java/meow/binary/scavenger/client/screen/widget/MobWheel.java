@@ -89,7 +89,7 @@ public class MobWheel extends AbstractWheel {
         return mobCandidates.get(screen.random.nextInt(mobCandidates.size()));
     }
 
-    private static ItemStack createSpawnEgg(EntityType<?> type) {
+    public static ItemStack createSpawnEgg(EntityType<?> type) {
         if (type == null) {
             return ItemStack.EMPTY;
         }

@@ -78,7 +78,7 @@ public final class ScavengerClient {
         });
 
         ShatterLibNetwork.registerS2CReceiver(SyncRunRecordPacket.TYPE, SyncRunRecordPacket.STREAM_CODEC, packet -> {
-            RunRecord record = RunRecord.create(packet.levelId, packet.itemId, packet.modifierId, packet.winTimestamp, packet.seed, packet.multiplayer);
+            RunRecord record = RunRecord.create(packet.levelId, packet.itemId, packet.modifierId, packet.winTimestamp, packet.seed, packet.multiplayer, packet.gameType);
             RunHistory.addRemoteRecord(record);
         });
     }

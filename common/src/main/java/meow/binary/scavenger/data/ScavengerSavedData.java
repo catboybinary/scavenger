@@ -106,9 +106,6 @@ public class ScavengerSavedData extends SavedData {
         this.setDirty();
     }
 
-    /**
-     * @deprecated use {@link #getTargetId()} instead, this is the target for the current game type.
-     */
     @Deprecated
     public Identifier getItemId() {
         return targetId;

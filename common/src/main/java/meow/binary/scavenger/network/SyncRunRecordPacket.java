@@ -2,7 +2,7 @@ package meow.binary.scavenger.network;
 
 import it.hurts.shatterbyte.shatterlib.module.network.Packet;
 import meow.binary.scavenger.Scavenger;
-import meow.binary.scavenger.client.RunRecord;
+import meow.binary.scavenger.data.ScavengerSavedData;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -17,6 +17,7 @@ public class SyncRunRecordPacket extends Packet {
             Packet.createCodec(SyncRunRecordPacket::write, SyncRunRecordPacket::new);
 
     public final String levelId;
+    public final ScavengerSavedData.GameType gameType;
     public final Identifier itemId;
     public final Identifier modifierId;
     public final long winTimestamp;
@@ -26,6 +27,7 @@ public class SyncRunRecordPacket extends Packet {
     public SyncRunRecordPacket(RegistryFriendlyByteBuf buf) {
         super(buf);
         this.levelId = buf.readUtf();
+        this.gameType = ScavengerSavedData.GameType.byName(buf.readUtf());
         this.itemId = buf.readIdentifier();
         this.modifierId = buf.readIdentifier();
         this.winTimestamp = buf.readLong();
@@ -33,8 +35,10 @@ public class SyncRunRecordPacket extends Packet {
         this.multiplayer = buf.readBoolean();
     }
 
-    public SyncRunRecordPacket(String levelId, Identifier itemId, Identifier modifierId, long winTimestamp, Optional<Long> seed, boolean multiplayer) {
+    public SyncRunRecordPacket(String levelId, ScavengerSavedData.GameType gameType, Identifier itemId, Identifier modifierId,
+                               long winTimestamp, Optional<Long> seed, boolean multiplayer) {
         this.levelId = levelId;
+        this.gameType = gameType;
         this.itemId = itemId;
         this.modifierId = modifierId;
         this.winTimestamp = winTimestamp;
@@ -45,6 +49,7 @@ public class SyncRunRecordPacket extends Packet {
     @Override
     public void write(RegistryFriendlyByteBuf buf) {
         buf.writeUtf(levelId);
+        buf.writeUtf(gameType.getSerializedName());
         buf.writeIdentifier(itemId);
         buf.writeIdentifier(modifierId);
         buf.writeLong(winTimestamp);
