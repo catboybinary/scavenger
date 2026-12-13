@@ -10,9 +10,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -42,14 +44,19 @@ public class MobWheel extends AbstractWheel {
     public static final Identifier MACHINE = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/mob_machine.png");
     public static final Identifier MACHINE_TOP = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/mob_machine_top.png");
     public static final Identifier MACHINE_THINGY = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/mob_machine_thingy.png");
+    public static final SoundEvent BALL_HIT = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "ball"));
 
     private static final float MIN_BOUNCINESS = 0.5f;
     private static final float MAX_BOUNCINESS = 1.25f;
     private static final int BALL_COUNT = 7;
+    private static final float MIN_HIT_SPEED = 1f;
+    private static final int WHEEL_HIT_COOLDOWN_TICKS = 1;
+    private static final int BALL_HIT_COOLDOWN_TICKS = 1;
 
     private Random shakeRandom = new Random();
     private float shakeAmplitude;
     private float thingyRot = 0f;
+    private int hitSoundCooldown;
 
     List<Ball> balls = new ArrayList<>();
     List<Ball> shadowBalls = new ArrayList<>();
@@ -217,6 +224,10 @@ public class MobWheel extends AbstractWheel {
 
     @Override
     public void tick() {
+        if (hitSoundCooldown > 0) {
+            hitSoundCooldown--;
+        }
+
         balls.forEach(Ball::tick);
         balls.forEach(Ball::constrainToBounds);
         this.resolveBallCollisions(balls);
@@ -415,6 +426,7 @@ public class MobWheel extends AbstractWheel {
         private boolean winning;
         public boolean colliding = true;
         private boolean valid = true;
+        private int hitCooldown;
 
         public Ball(float x, float y, Identifier ballTexture, EntityType<?> entityType, int textureU, int textureV, int textureWidth, int textureHeight) {
             this.ballTexture = ballTexture;
@@ -455,6 +467,10 @@ public class MobWheel extends AbstractWheel {
         }
 
         public void tick() {
+            if (this.hitCooldown > 0) {
+                this.hitCooldown--;
+            }
+
             if (this.isOutOfBounds() && this.valid) {
                 this.invalidate();
             }
@@ -521,6 +537,24 @@ public class MobWheel extends AbstractWheel {
             this.rotation += this.angularVelocity;
         }
 
+        private void playHitSound(float impactSpeed) {
+            if (this.entityType == null || !this.valid || impactSpeed < MIN_HIT_SPEED) {
+                return;
+            }
+
+            if (this.hitCooldown > 0 || MobWheel.this.hitSoundCooldown > 0) {
+                return;
+            }
+
+            float strength = Mth.clamp(impactSpeed / 12f, 0f, 1f);
+            float volume = Mth.lerp(strength, 0.05f, 0.6f);
+            float pitch = Mth.lerp(strength, 0.75f, 1.15f) * (0.97f + shakeRandom.nextFloat() * 0.06f);
+
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(BALL_HIT, pitch, volume));
+            this.hitCooldown = BALL_HIT_COOLDOWN_TICKS;
+            MobWheel.this.hitSoundCooldown = WHEEL_HIT_COOLDOWN_TICKS;
+        }
+
         public void constrainToBounds() {
             float bounciness = MobWheel.this.getBounciness();
             float maxX = INNER_WIDTH - dimensions.x;
@@ -529,19 +563,25 @@ public class MobWheel extends AbstractWheel {
             if (position.x < 0f) {
                 position.x = 0f;
                 if (velocity.x < 0f) {
-                    velocity.x = -velocity.x * bounciness;
+                    float impactSpeed = -velocity.x;
+                    velocity.x = impactSpeed * bounciness;
+                    this.playHitSound(impactSpeed);
                 }
             } else if (position.x > maxX) {
                 position.x = maxX;
                 if (velocity.x > 0f) {
-                    velocity.x = -velocity.x * bounciness;
+                    float impactSpeed = velocity.x;
+                    velocity.x = -impactSpeed * bounciness;
+                    this.playHitSound(impactSpeed);
                 }
             }
 
             if (position.y < 0f) {
                 position.y = 0f;
                 if (velocity.y < 0f) {
-                    velocity.y = -velocity.y * bounciness;
+                    float impactSpeed = -velocity.y;
+                    velocity.y = impactSpeed * bounciness;
+                    this.playHitSound(impactSpeed);
                 }
             } else if (position.y > maxY) {
                 if (!colliding) {
@@ -549,7 +589,9 @@ public class MobWheel extends AbstractWheel {
                 }
                 position.y = maxY;
                 if (velocity.y > 0f) {
-                    velocity.y = -velocity.y * bounciness;
+                    float impactSpeed = velocity.y;
+                    velocity.y = -impactSpeed * bounciness;
+                    this.playHitSound(impactSpeed);
                 }
                 // A little floor friction helps the balls settle when they are not being shaken.
                 velocity.x *= 0.92f;
