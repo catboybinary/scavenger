@@ -6,13 +6,16 @@ import meow.binary.scavenger.data.ScavengerSavedData;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.DisplayInfo;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -45,10 +48,6 @@ public final class TargetDisplayResolver {
         };
     }
 
-    /**
-     * Resolves only the display name, without building any item stacks. Used where item components
-     * may not be bound yet (such as the world selection screen).
-     */
     public static Component resolveName(ScavengerSavedData.GameType gameType, Identifier targetId,
                                         AdvancementEntry advancement) {
         return switch (gameType) {
@@ -74,24 +73,36 @@ public final class TargetDisplayResolver {
         };
     }
 
-    /**
-     * Resolves the display data for a run-history record. Advancement records only store the id, so
-     * the client sync is used when it is available; otherwise the record falls back to its raw id.
-     */
     public static TargetDisplay resolveRecord(RunRecord record) {
         AdvancementEntry advancement = record.gameType() == ScavengerSavedData.GameType.ADVANCEMENT
-                ? resolveClientAdvancement(record.itemId())
+                ? resolveAdvancement(record.itemId())
                 : null;
         return resolve(record.gameType(), record.itemId(), record.modifierId(), advancement);
     }
 
-    private static AdvancementEntry resolveClientAdvancement(Identifier id) {
+    public static @Nullable AdvancementEntry resolveAdvancement(Identifier id) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.getConnection() == null) {
-            return null;
+
+        ClientPacketListener connection = minecraft.getConnection();
+        if (connection != null) {
+            AdvancementEntry entry = toAdvancementEntry(id, connection.getAdvancements().get(id));
+            if (entry != null) {
+                return entry;
+            }
         }
 
-        AdvancementHolder holder = minecraft.getConnection().getAdvancements().get(id);
+        MinecraftServer server = minecraft.getSingleplayerServer();
+        if (server != null) {
+            AdvancementEntry entry = toAdvancementEntry(id, server.getAdvancements().get(id));
+            if (entry != null) {
+                return entry;
+            }
+        }
+
+        return AdvancementResourceResolver.resolve(id);
+    }
+
+    private static @Nullable AdvancementEntry toAdvancementEntry(Identifier id, @Nullable AdvancementHolder holder) {
         DisplayInfo display = holder == null ? null : holder.value().display().orElse(null);
         if (display == null) {
             return null;

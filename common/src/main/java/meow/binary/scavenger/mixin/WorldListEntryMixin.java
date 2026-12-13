@@ -3,6 +3,7 @@ package meow.binary.scavenger.mixin;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.client.ScavengerTimeFormat;
 import meow.binary.scavenger.client.TargetDisplayResolver;
+import meow.binary.scavenger.data.AdvancementEntry;
 import meow.binary.scavenger.data.ScavengerSavedData;
 import meow.binary.scavenger.registry.Modifiers;
 import net.minecraft.ChatFormatting;
@@ -54,10 +55,11 @@ public class WorldListEntryMixin {
         ScavengerWorldTooltipData tooltipData = data.get();
         List<Component> tooltip = new ArrayList<>();
 
-        // The world list has no client connection, so advancement display info cannot be resolved here.
-        // Only resolve the name, since item components may not be bound yet at this point.
+        AdvancementEntry advancement = tooltipData.gameType() == ScavengerSavedData.GameType.ADVANCEMENT
+                ? TargetDisplayResolver.resolveAdvancement(tooltipData.targetId())
+                : null;
         Component targetName = TargetDisplayResolver.resolveName(
-                tooltipData.gameType(), tooltipData.targetId(), null).copy().withStyle(ChatFormatting.BOLD);
+                tooltipData.gameType(), tooltipData.targetId(), advancement).copy().withStyle(ChatFormatting.BOLD);
 
         tooltip.add(TargetDisplayResolver.label(tooltipData.gameType()).copy()
                 .append(" ")

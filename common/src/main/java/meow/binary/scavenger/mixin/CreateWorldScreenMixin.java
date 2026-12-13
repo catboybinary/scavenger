@@ -30,10 +30,10 @@ public abstract class CreateWorldScreenMixin {
        Minecraft minecraft = Minecraft.getInstance();
        CreateWorldScreen createWorldScreen = (CreateWorldScreen) (Object) this;
        
-        ScavengerWorldCreateScreen.PendingRestart restart = ScavengerWorldCreateScreen.consumePendingRestart();
-        createWorldScreen.getUiState().setGameMode(restart.hardcore()
-                ? WorldCreationUiState.SelectedGameMode.HARDCORE
-                : WorldCreationUiState.SelectedGameMode.SURVIVAL);
+       ScavengerWorldCreateScreen.PendingRestart restart = ScavengerWorldCreateScreen.consumePendingRestart();
+       createWorldScreen.getUiState().setGameMode(restart.hardcore()
+               ? WorldCreationUiState.SelectedGameMode.HARDCORE
+               : WorldCreationUiState.SelectedGameMode.SURVIVAL);
        minecraft.gui.setScreen(new ScavengerWorldCreateScreen(createWorldScreen, minecraft, restart.gameType(), restart.targetId(), restart.modifier(), restart.worldName(), true));
        ci.cancel();
    }
