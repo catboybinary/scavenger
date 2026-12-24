@@ -172,6 +172,13 @@ public class MobWheel extends AbstractWheel {
     protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(xOffset, yOffset);
+
+        if (CONFIG.wheels.scaleMobWheel != 1f) {
+            guiGraphics.pose().translate(this.getX()+this.width/2f, this.getY()+this.height/2f);
+            guiGraphics.pose().scale(CONFIG.wheels.scaleMobWheel);
+            guiGraphics.pose().translate(-this.getX()-this.width/2f, -this.getY()-this.height/2f);
+        }
+
         float realPartialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
 
         Vector2f vec2 = new Vector2f(0, 0);

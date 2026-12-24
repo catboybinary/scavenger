@@ -96,7 +96,13 @@ public class Config extends ShatterConfig {
     public static class WheelsCategory {
         public float itemRollTime = 4.5f;
         public float modifierRollTime = 1.45f;
+        @Range(min = 0.25f, max = 2f, step = 0.05f)
         public float scaleItemWheel = 1f;
+        @Range(min = 0.25f, max = 2f, step = 0.05f)
+        public float scaleAdvancementWheel = 1f;
+        @Range(min = 0.25f, max = 2f, step = 0.05f)
+        public float scaleMobWheel = 1f;
+        @Range(min = 0.25f, max = 2f, step = 0.05f)
         public float scaleModifierWheel = 1f;
         @Comment("Removes the item reveal animation at the item wheel screen")
         public boolean removeItemReveal = false;

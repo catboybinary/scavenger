@@ -81,7 +81,6 @@ public class AdvancementWheel extends AbstractWheel {
 
         advancementList.clear();
         advancementList.addAll(candidates.subList(0, Math.min(ENTRY_COUNT, candidates.size())));
-        //advancementList.add(new AdvancementEntry(Identifier.parse("scavenger:test"), Component.literal("The City at the End of the Game"), Component.empty(), Items.WOODEN_SPEAR.getDefaultInstance()));
         this.lastSegment = -1;
         this.rotation = 0.5f;
     }
@@ -111,14 +110,29 @@ public class AdvancementWheel extends AbstractWheel {
     }
 
     private void spawnArrowSparkles() {
-        float centerY = this.getY() + INNER_Y + INNER_HEIGHT / 2f;
-        float leftX = this.getX() + 17f + xOffset;
-        float rightX = this.getX() + this.width - 18f + xOffset;
-        float leftY = centerY + yOffset;
-        float rightY = centerY + yOffset;
+        float scale = CONFIG.wheels.scaleAdvancementWheel;
+        float pivotX = this.getX() + this.width / 2f;
+        float pivotY = this.getY() + this.height / 2f;
+        float centerY = this.getY() + 95f;
+        float leftX = this.getX() + 17f;
+        float rightX = this.getX() + this.width - 18f;
+        float leftY = centerY;
+        float rightY = centerY;
 
-        spawnArrowSparkleBurst(leftX + 4, leftY, 1f);
-        spawnArrowSparkleBurst(rightX - 4, rightY, -1f);
+        if (scale != 1f) {
+            leftX = pivotX + (leftX - pivotX) * scale;
+            rightX = pivotX + (rightX - pivotX) * scale;
+            leftY = pivotY + (leftY - pivotY) * scale;
+            rightY = pivotY + (rightY - pivotY) * scale;
+        }
+
+        leftX += xOffset;
+        rightX += xOffset;
+        leftY += yOffset;
+        rightY += yOffset;
+
+        spawnArrowSparkleBurst(leftX+4, leftY, 1f);
+        spawnArrowSparkleBurst(rightX-4, rightY, -1f);
     }
 
     private void spawnArrowSparkleBurst(float originX, float originY, float directionSign) {
@@ -153,6 +167,12 @@ public class AdvancementWheel extends AbstractWheel {
 
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(xOffset, yOffset);
+
+        if (CONFIG.wheels.scaleAdvancementWheel != 1f) {
+            guiGraphics.pose().translate(this.getX()+this.width/2f, this.getY()+this.height/2f);
+            guiGraphics.pose().scale(CONFIG.wheels.scaleAdvancementWheel);
+            guiGraphics.pose().translate(-this.getX()-this.width/2f, -this.getY()-this.height/2f);
+        }
 
         int innerX = this.getX() + INNER_X;
         int innerY = this.getY() + INNER_Y;
