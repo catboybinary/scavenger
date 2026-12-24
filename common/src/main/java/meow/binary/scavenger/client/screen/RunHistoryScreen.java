@@ -159,10 +159,6 @@ public class RunHistoryScreen extends Screen {
             default -> 0x55fdcd23;
         };
         guiGraphics.fillGradient(0, 0, this.width, this.height, accentGlowColor, 0x11000000);
-        //guiGraphics.fill(0, 0, this.width, this.height, 0x77000000);
-        //guiGraphics.fill(panelX - 4, panelY - 4, panelX + PANEL_WIDTH + 4, panelY + panelHeight + 4, 0xaa000000);
-        //guiGraphics.fill(panelX, panelY, panelX + PANEL_WIDTH, panelY + panelHeight, 0xee1a222b);
-        //guiGraphics.outline(panelX, panelY, PANEL_WIDTH, panelHeight, 0xffffffff);
 
         guiGraphics.centeredText(this.font, this.title, this.width / 2, panelY + 10, 0xffffffff);
 

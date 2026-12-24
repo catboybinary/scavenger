@@ -99,7 +99,7 @@ public final class TargetDisplayResolver {
             }
         }
 
-        return AdvancementResourceResolver.resolve(id);
+        return Scavenger.CACHED_ADVANCEMENTS.get(id);
     }
 
     private static @Nullable AdvancementEntry toAdvancementEntry(Identifier id, @Nullable AdvancementHolder holder) {

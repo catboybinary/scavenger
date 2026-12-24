@@ -12,7 +12,6 @@ import meow.binary.scavenger.data.modifier.ScavengerModifier;
 import meow.binary.scavenger.network.SyncRunRecordPacket;
 import meow.binary.scavenger.network.SyncScavengerDataPacket;
 import meow.binary.scavenger.registry.Modifiers;
-import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementType;
 import net.minecraft.advancements.DisplayInfo;
@@ -33,8 +32,7 @@ import net.minecraft.world.level.dimension.end.EnderDragonFight;
 import net.minecraft.world.level.storage.LevelResource;
 
 import java.nio.file.Path;
-import java.util.Collection;
-import java.util.Optional;
+import java.util.*;
 
 public final class Scavenger {
     public static final Config CONFIG = new Config();
@@ -45,6 +43,8 @@ public final class Scavenger {
 
     public static final TagKey<Item> VEGETARIAN_FOOD = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "vegetarian_food"));
     public static final TagKey<Item> UNROLLABLE_BY_DEFAULT = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "unrollable_by_default"));
+
+    public static Map<Identifier, AdvancementEntry> CACHED_ADVANCEMENTS = new HashMap<>();
 
     public static void init() {
         ConfigManager.register(MOD_ID, CONFIG);
