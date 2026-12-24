@@ -11,8 +11,8 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+import net.neoforged.neoforge.client.gui.VanillaHudLayers;
 import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(value = Scavenger.MOD_ID, dist = Dist.CLIENT)
@@ -30,7 +30,7 @@ public final class ScavengerNeoForgeClient {
     }
 
     @SubscribeEvent
-    private static void registerGuiLayer(RegisterGuiLayersEvent event) {
-        event.registerAbove(VanillaGuiLayers.HOTBAR, Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "info"), ScavengerClient::renderHudInfo);
+    private static void registerGuiLayer(RegisterHudLayersEvent event) {
+        event.registerAbove(VanillaHudLayers.HOTBAR, Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "info"), ScavengerClient::renderHudInfo);
     }
 }
