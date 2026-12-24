@@ -18,12 +18,12 @@ import net.minecraft.advancements.AdvancementType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
@@ -170,7 +170,7 @@ public class VictoryScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
         ScavengerSavedData.GameType gameType = ClientScavengerData.gameType;
         Font font = Minecraft.getInstance().font;
 
@@ -184,8 +184,8 @@ public class VictoryScreen extends Screen {
         renderPanel(gameType, guiGraphics, panelX(), panelY());
         renderTitle(guiGraphics, font);
         renderResult(gameType, guiGraphics, font);
-        renderSeed(guiGraphics, font, mouseX, mouseY);
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+        renderSeed(guiGraphics, font, guiGraphics.mouseX(), guiGraphics.mouseY());
+        super.extractRenderState(guiGraphics);
 
         guiGraphics.pose().popMatrix();
     }
@@ -219,7 +219,7 @@ public class VictoryScreen extends Screen {
             case ADVANCEMENT -> ADVANCEMENT_PANEL;
         };
 
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0, 0, PANEL_WIDTH, PANEL_HEIGHT, PANEL_WIDTH, PANEL_HEIGHT);
+        guiGraphics.blit(GuiPipeline.TEXTURED, texture, x, y, 0, 0, PANEL_WIDTH, PANEL_HEIGHT, PANEL_WIDTH, PANEL_HEIGHT);
     }
 
     private void renderTitle(GuiGraphicsExtractor guiGraphics, Font font) {
@@ -395,7 +395,7 @@ public class VictoryScreen extends Screen {
     }
 
     private static float heldTrianglePhase(float phase, float holdRatio) {
-        float clampedHold = Mth.clamp(holdRatio, 0f, 0.49f);
+        float clampedHold = Math.clamp(holdRatio, 0f, 0.49f);
         float moveSpan = 0.5f - clampedHold;
 
         if (phase < clampedHold) {
@@ -441,7 +441,7 @@ public class VictoryScreen extends Screen {
         }
 
         this.spawnedConfetti = true;
-        this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f));
+        this.minecraft.getSoundManager().play(Scavenger.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f, 1f));
         //spawnConfettiBurst();
     }
 
@@ -492,7 +492,7 @@ public class VictoryScreen extends Screen {
     private void copySeed() {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.keyboardHandler.setClipboard(this.seedValue);
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.25f));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.25f, 1f));
 
         if (minecraft.player != null) {
             minecraft.player.sendSystemMessage(Component.translatable("scavenger.victory.seed_copied"));

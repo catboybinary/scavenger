@@ -76,10 +76,13 @@ public abstract class PauseScreenMixin {
     }
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void renderInfo(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+    private void renderInfo(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (ClientScavengerData.isEmpty()) {
             return;
         }
+
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
 
         Font font = Minecraft.getInstance().font;
         Component modifierName = Modifiers.getName(ClientScavengerData.modifier).withStyle(ChatFormatting.BOLD);
@@ -91,42 +94,42 @@ public abstract class PauseScreenMixin {
         Component targetName = target.name().copy().withStyle(ChatFormatting.BOLD);
         Component activeModifier = Component.translatable("scavenger.active_modifier").append(": ").append(modifierName);
         Component targetToFind = target.label().copy().append(" ").append(targetName);
-        int width = guiGraphics.guiWidth();
-        int height = guiGraphics.guiHeight();
+        int width = graphics.guiWidth();
+        int height = graphics.guiHeight();
 
         int modifierWidth = font.width(activeModifier);
         int targetWidth = font.width(targetToFind);
 
-        guiGraphics.pose().pushMatrix();
-        guiGraphics.pose().translate(width/2f, height - 32);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(width/2f, height - 32);
         if (ClientScavengerData.is(Modifiers.TOURIST)) {
             Component language = Component.translatable("options.language.title").append(": ").append(Component.translatable("language.name").withStyle(ChatFormatting.BOLD));
             int languageWidth = font.width(language);
-            guiGraphics.text(font, language, - languageWidth / 2, -2, 0xffffffff, true);
+            graphics.text(font, language, - languageWidth / 2, -2, 0xffffffff, true);
         }
-        guiGraphics.text(font, activeModifier, - modifierWidth / 2, 8, 0xffffffff, true);
-        guiGraphics.text(font, targetToFind, - targetWidth / 2, 18, 0xffffffff, true);
-        guiGraphics.pose().popMatrix();
+        graphics.text(font, activeModifier, - modifierWidth / 2, 8, 0xffffffff, true);
+        graphics.text(font, targetToFind, - targetWidth / 2, 18, 0xffffffff, true);
+        graphics.pose().popMatrix();
 
         float modifierPos = (width - modifierWidth) / 2f;
         float targetPos = (width - targetWidth) / 2f;
         int yPos = height - 32;
 
         if (mouseX >= modifierPos && mouseX < modifierPos + modifierWidth && mouseY >= yPos + 8 && mouseY < yPos + 17) {
-            guiGraphics.tooltip(font, List.of(ClientTooltipComponent.create(Modifiers.getDescription(ClientScavengerData.modifier).getVisualOrderText())),
-                    mouseX, mouseY, DefaultTooltipPositioner.INSTANCE,null, false
+            graphics.tooltip(font, List.of(ClientTooltipComponent.create(Modifiers.getDescription(ClientScavengerData.modifier).getVisualOrderText())),
+                    mouseX, mouseY, DefaultTooltipPositioner.INSTANCE,null, 0
             );
         } else if (mouseX >= targetPos && mouseX < targetPos + targetWidth && mouseY >= yPos + 18 && mouseY < yPos + 27) {
             switch (ClientScavengerData.gameType) {
                 case ITEM -> {
                     ItemStack targetIcon = target.icon();
                     if (!targetIcon.isEmpty()) {
-                        guiGraphics.setTooltipForNextFrame(font, targetIcon, mouseX, mouseY);
+                        graphics.setTooltipForNextFrame(font, targetIcon, mouseX, mouseY);
                     }
                 }
-                case ADVANCEMENT -> guiGraphics.tooltip(font, List.of(
+                case ADVANCEMENT -> graphics.tooltip(font, List.of(
                         ClientTooltipComponent.create(ClientScavengerData.advancement.description().getVisualOrderText())),
-                        mouseX, mouseY, DefaultTooltipPositioner.INSTANCE,null, false
+                        mouseX, mouseY, DefaultTooltipPositioner.INSTANCE,null, 0
                 );
             }
         }

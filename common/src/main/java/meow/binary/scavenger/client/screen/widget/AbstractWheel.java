@@ -13,7 +13,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -155,7 +154,7 @@ public abstract class AbstractWheel extends AbstractWidget {
     }
 
     protected void finishSpin() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f));
+        Minecraft.getInstance().getSoundManager().play(Scavenger.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f, 1f));
         isDone = true;
         rolling = false;
         applySelection();

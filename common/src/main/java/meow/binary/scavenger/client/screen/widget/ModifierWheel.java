@@ -14,7 +14,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -134,7 +134,7 @@ public class ModifierWheel extends AbstractWheel {
             );
 
             ShatterColor color = new ShatterColor(0xfff8e7b5);
-            particle.setRenderPipeline(UIParticle.ADDITIVE_PIPELINE);
+            particle.setGuiPipeline(UIParticle.ADDITIVE_PIPELINE);
             particle.getTransform().setSize(new Vector2f(1, 1).mul(sparkleRandom.nextFloat(0.55f, 0.95f)));
             particle.getTransform().setRoll(sparkleRandom.nextFloat(-10f, 10f));
             particle.setGravity(0.38f);
@@ -149,7 +149,7 @@ public class ModifierWheel extends AbstractWheel {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics) {
         Font font = Minecraft.getInstance().font;
 
         guiGraphics.pose().pushMatrix();
@@ -161,7 +161,7 @@ public class ModifierWheel extends AbstractWheel {
             guiGraphics.pose().translate(-this.getX()-this.width/2f, -this.getY()-this.height/2f);
         }
 
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, MACHINE_BG, this.getX(), this.getY(), 0, 0, this.width, this.height, this.width, this.height);
+        guiGraphics.blit(GuiPipeline.TEXTURED, MACHINE_BG, this.getX(), this.getY(), 0, 0, this.width, this.height, this.width, this.height);
 
         int count = modifiers.size();
 
@@ -189,7 +189,7 @@ public class ModifierWheel extends AbstractWheel {
             float distance = Math.abs(slotCenter - centerY);
 
             float maxDist = SLOT_HEIGHT * 1.3f;
-            float t = Mth.clamp(distance / maxDist, 0f, 1f);
+            float t = Math.clamp(distance / maxDist, 0f, 1f);
 
             float factor = (float)Math.cos(t * Math.PI / 2f);
             factor = 0.5f + factor * 0.5f;
@@ -230,7 +230,7 @@ public class ModifierWheel extends AbstractWheel {
             float sepCenter = this.getY() + sepY + pixelOffset + 4;
 
             float sepDistance = Math.abs(sepCenter - centerY);
-            float sepT = Mth.clamp(sepDistance / maxDist, 0f, 1f);
+            float sepT = Math.clamp(sepDistance / maxDist, 0f, 1f);
 
             float sepFactor = (float)Math.cos(sepT * Math.PI / 2f);
             sepFactor = 0.5f + sepFactor * 0.5f;
@@ -247,7 +247,7 @@ public class ModifierWheel extends AbstractWheel {
             guiGraphics.pose().scale(sepXScale, sepFactor);
 
             guiGraphics.blit(
-                    RenderPipelines.GUI_TEXTURED,
+                    GuiPipeline.TEXTURED,
                     SEPARATOR,
                     -84,
                     0,
@@ -270,9 +270,9 @@ public class ModifierWheel extends AbstractWheel {
         guiGraphics.disableScissor();
 
         //guiGraphics.hLine(this.getX(), this.getX()+this.width, this.getY() + 80, 0xffff0000);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, MACHINE, this.getX(), this.getY(), 0, 0, this.width, this.height, this.width, this.height);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_LEFT, this.getX()+2, centerY-8, 0, 0, 21, 16, 21, 16);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_RIGHT, this.getX()+this.width-22-1, centerY-8, 0, 0, 21, 16, 21, 16);
+        guiGraphics.blit(GuiPipeline.TEXTURED, MACHINE, this.getX(), this.getY(), 0, 0, this.width, this.height, this.width, this.height);
+        guiGraphics.blit(GuiPipeline.TEXTURED, ARROW_LEFT, this.getX()+2, centerY-8, 0, 0, 21, 16, 21, 16);
+        guiGraphics.blit(GuiPipeline.TEXTURED, ARROW_RIGHT, this.getX()+this.width-22-1, centerY-8, 0, 0, 21, 16, 21, 16);
 
         Component title = Component.translatable("scavenger.modifier").withStyle(ChatFormatting.BOLD);
         guiGraphics.pose().pushMatrix();
@@ -286,7 +286,7 @@ public class ModifierWheel extends AbstractWheel {
 
         if (shouldPlaySound) {
             shouldPlaySound = false;
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 2f));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 2f, 1f));
         }
     }
 

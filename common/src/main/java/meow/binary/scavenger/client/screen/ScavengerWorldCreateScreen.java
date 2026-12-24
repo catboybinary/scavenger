@@ -269,7 +269,7 @@ public class ScavengerWorldCreateScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean isDoubleClick) {
         boolean handled = super.mouseClicked(event, isDoubleClick);
-        if (handled || event.button() != 0 || !Scavenger.CONFIG.wheels.clickAnywhereToSpin) {
+        if (handled || !event.isLeftMouse() || !Scavenger.CONFIG.wheels.clickAnywhereToSpin) {
             return handled;
         }
 

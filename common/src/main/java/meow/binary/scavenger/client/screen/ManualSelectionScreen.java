@@ -198,9 +198,7 @@ public class ManualSelectionScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-        //this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
-
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
         int panelWidth = 320;
         int panelHeight = 180;
         int panelX = this.width / 2 - panelWidth / 2;
@@ -225,7 +223,7 @@ public class ManualSelectionScreen extends Screen {
         guiGraphics.text(this.font, targetStatus, panelX + 20, panelY + 56, 0xffffffff, false);
         guiGraphics.text(this.font, modifierStatus, panelX + 20, panelY + 110, 0xffffffff, false);
 
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics);
         if (!this.previewStack.isEmpty()) {
             guiGraphics.item(this.previewStack, panelX + panelWidth - 38, panelY + 36);
         }

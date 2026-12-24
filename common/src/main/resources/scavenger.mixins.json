@@ -14,6 +14,7 @@
     "OptionsSubScreenAccessor",
     "PauseScreenMixin",
     "ScreenInvoker",
+    "ScreenMixin",
     "TitleScreenMixin",
     "ToastInstanceAccessor",
     "ToastManagerAccessor",
@@ -44,11 +45,11 @@
     "modifier.PreventClicksMixin",
     "modifier.ResultSlotMixin",
     "modifier.ShuffledChestsMixin",
+    "modifier.SlipperyFloorMixin",
     "modifier.SlotMixin",
     "modifier.VillagerLevelMixin",
     "modifier.VillagerMixin",
-    "modifier.VillainMixin",
-    "modifier.SlipperyFloorMixin"
+    "modifier.VillainMixin"
   ],
   "injectors": {
     "defaultRequire": 1

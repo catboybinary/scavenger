@@ -13,10 +13,11 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.DisplayInfo;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -147,7 +148,7 @@ public class AdvancementWheel extends AbstractWheel {
             );
 
             ShatterColor color = new ShatterColor(0xfff8e7b5);
-            particle.setRenderPipeline(UIParticle.ADDITIVE_PIPELINE);
+            particle.setGuiPipeline(UIParticle.ADDITIVE_PIPELINE);
             particle.getTransform().setSize(new Vector2f(1, 1).mul(sparkleRandom.nextFloat(0.55f, 0.95f)));
             particle.getTransform().setRoll(sparkleRandom.nextFloat(-10f, 10f));
             particle.setGravity(0.38f);
@@ -162,7 +163,7 @@ public class AdvancementWheel extends AbstractWheel {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics) {
         Font font = Minecraft.getInstance().font;
 
         guiGraphics.pose().pushMatrix();
@@ -180,7 +181,7 @@ public class AdvancementWheel extends AbstractWheel {
 
         int bgX = innerX + (INNER_WIDTH - 171) / 2;
         int bgY = innerY + (INNER_HEIGHT - 92) / 2;
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, MACHINE_BG, bgX, bgY, 0, 0, 171, 92, 171, 92);
+        guiGraphics.blit(GuiPipeline.TEXTURED, MACHINE_BG, bgX, bgY, 0, 0, 171, 92, 171, 92);
 
         int count = advancementList.size();
 
@@ -208,9 +209,9 @@ public class AdvancementWheel extends AbstractWheel {
 
         guiGraphics.fillGradient(innerX, innerY, innerX + INNER_WIDTH, innerY + 20, 0xaa533d31, 0x0);
         guiGraphics.fillGradient(innerX, innerY + INNER_HEIGHT - 20, innerX + INNER_WIDTH, innerY + INNER_HEIGHT, 0x0, 0xaa533d31);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, MACHINE, this.getX(), this.getY(), 0, 0, this.width, this.height, this.width, this.height);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_LEFT, this.getX() + 2, centerY - 8, 0, 0, 21, 16, 21, 16);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_RIGHT, this.getX() + this.width - 23, centerY - 8, 0, 0, 21, 16, 21, 16);
+        guiGraphics.blit(GuiPipeline.TEXTURED, MACHINE, this.getX(), this.getY(), 0, 0, this.width, this.height, this.width, this.height);
+        guiGraphics.blit(GuiPipeline.TEXTURED, ARROW_LEFT, this.getX() + 2, centerY - 8, 0, 0, 21, 16, 21, 16);
+        guiGraphics.blit(GuiPipeline.TEXTURED, ARROW_RIGHT, this.getX() + this.width - 23, centerY - 8, 0, 0, 21, 16, 21, 16);
 
         Component title = Component.translatable("scavenger.advancement").withStyle(ChatFormatting.BOLD);
         guiGraphics.pose().pushMatrix();
@@ -224,7 +225,7 @@ public class AdvancementWheel extends AbstractWheel {
 
         if (shouldPlaySound) {
             shouldPlaySound = false;
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 2f));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 2f, 1f));
         }
     }
 
@@ -238,7 +239,7 @@ public class AdvancementWheel extends AbstractWheel {
                             int centerX, int slotY, int centerY, float pixelOffset) {
         float maxDist = SLOT_HEIGHT * 1.3f;
         float slotCenter = slotY + pixelOffset + SLOT_HEIGHT / 2f;
-        float t = Mth.clamp(Math.abs(slotCenter - centerY) / maxDist, 0f, 1f);
+        float t = Math.clamp(Math.abs(slotCenter - centerY) / maxDist, 0f, 1f);
 
         float factor = (float) Math.cos(t * Math.PI / 2f);
         factor = 0.5f + factor * 0.5f;
@@ -248,7 +249,7 @@ public class AdvancementWheel extends AbstractWheel {
         guiGraphics.pose().translate(centerX, slotY + (slotCenter > centerY ? 0 : SLOT_HEIGHT * (1 - factor)));
         guiGraphics.pose().scale(xScale, factor);
 
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/advancement_machine_slot.png"), -INNER_WIDTH/2+3, 1, 0, 0, 168, 36, 168, 36);
+        guiGraphics.blit(GuiPipeline.TEXTURED, Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/advancement_machine_slot.png"), -INNER_WIDTH/2+3, 1, 0, 0, 168, 36, 168, 36);
 
         int itemX = -INNER_WIDTH/2+16;
         int itemY = (SLOT_HEIGHT - 5)/2-8;
@@ -274,7 +275,7 @@ public class AdvancementWheel extends AbstractWheel {
         int sepY = slotY + SLOT_HEIGHT - 6;
         float sepCenter = sepY + pixelOffset + 4;
 
-        float sepT = Mth.clamp(Math.abs(sepCenter - centerY) / maxDist, 0f, 1f);
+        float sepT = Math.clamp(Math.abs(sepCenter - centerY) / maxDist, 0f, 1f);
 
         float sepFactor = (float) Math.cos(sepT * Math.PI / 2f);
         sepFactor = 0.5f + sepFactor * 0.5f;
@@ -288,7 +289,7 @@ public class AdvancementWheel extends AbstractWheel {
         );
         guiGraphics.pose().scale(sepXScale, sepFactor);
 
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, SEPARATOR, -84, 0, 0, 0, 168, 8, 168, 8);
+        guiGraphics.blit(GuiPipeline.TEXTURED, SEPARATOR, -84, 0, 0, 0, 168, 8, 168, 8);
 
         guiGraphics.pose().popMatrix();
     }

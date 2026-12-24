@@ -85,7 +85,9 @@ public class DetailsScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        int mouseX = guiGraphics.mouseX();
+        int mouseY = guiGraphics.mouseY();
         guiGraphics.fill(0, 0, this.width, this.height, 0x99000000);
 
         guiGraphics.centeredText(this.font, this.title, this.width / 2, panelY + 10, 0xffffffff);
@@ -190,7 +192,7 @@ public class DetailsScreen extends Screen {
             }
         }
 
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics);
     }
 
     @Override
@@ -204,7 +206,7 @@ public class DetailsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 1) {
+        if (event.isLeftMouse()) {
             confirmRecord = null;
 
             if (maxScroll > 0) {
@@ -217,7 +219,7 @@ public class DetailsScreen extends Screen {
             }
         }
 
-        if (event.button() == 3) {
+        if (event.isRightMouse()) {
             RunRecord hovered = getHoveredRecord((int) event.x(), (int) event.y());
             if (hovered != null) {
                 if (hovered.equals(confirmRecord)) {
@@ -246,7 +248,7 @@ public class DetailsScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (event.button() == 1 && scrolling) {
+        if (event.isLeftMouse() && scrolling) {
             scrolling = false;
             return true;
         }

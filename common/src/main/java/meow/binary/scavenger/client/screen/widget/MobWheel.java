@@ -9,8 +9,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -169,7 +168,7 @@ public class MobWheel extends AbstractWheel {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics) {
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(xOffset, yOffset);
 
@@ -179,7 +178,7 @@ public class MobWheel extends AbstractWheel {
             guiGraphics.pose().translate(-this.getX()-this.width/2f, -this.getY()-this.height/2f);
         }
 
-        float realPartialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        float realPartialTick = guiGraphics.deltaTracker().getGameTimeDeltaPartialTick(true);
 
         Vector2f vec2 = new Vector2f(0, 0);
         if (shakeAmplitude > 0.05) {
@@ -187,7 +186,7 @@ public class MobWheel extends AbstractWheel {
             vec2.normalize(shakeAmplitude);
             guiGraphics.pose().translate(vec2.x, vec2.y);
         }
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, MACHINE, this.getX(), this.getY(), 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT);
+        guiGraphics.blit(GuiPipeline.TEXTURED, MACHINE, this.getX(), this.getY(), 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT);
 
         Font font = Minecraft.getInstance().font;
         Component mob = Component.translatable("scavenger.mob").withStyle(ChatFormatting.BOLD);
@@ -201,7 +200,7 @@ public class MobWheel extends AbstractWheel {
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(this.getX()+100,this.getY()+151);
         guiGraphics.pose().rotate(thingyRot);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, MACHINE_THINGY, -12, -4, 0, 0, 24, 8, 24, 8);
+        guiGraphics.blit(GuiPipeline.TEXTURED, MACHINE_THINGY, -12, -4, 0, 0, 24, 8, 24, 8);
         guiGraphics.pose().popMatrix();
 
         // BALLS
@@ -210,20 +209,20 @@ public class MobWheel extends AbstractWheel {
         guiGraphics.pose().translate(-vec2.x*0.5f, -vec2.y*0.5f);
         guiGraphics.enableScissor(0,0,INNER_WIDTH,INNER_HEIGHT);
         for (Ball ball : shadowBalls) {
-            ball.extractRenderState(guiGraphics, mouseX, mouseY, realPartialTick);
+            ball.extractRenderState(guiGraphics, realPartialTick);
         }
         for (Ball ball : balls) {
-            ball.extractRenderState(guiGraphics, mouseX, mouseY, realPartialTick);
+            ball.extractRenderState(guiGraphics, realPartialTick);
         }
         guiGraphics.disableScissor();
 
         if (winningBall != null) {
             guiGraphics.enableScissor(16-INNER_X, 122-INNER_Y, 50-INNER_X, 1000);
-            winningBall.extractRenderState(guiGraphics, mouseX, mouseY, realPartialTick);
+            winningBall.extractRenderState(guiGraphics, realPartialTick);
             guiGraphics.disableScissor();
         }
         guiGraphics.pose().popMatrix();
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, MACHINE_TOP, this.getX(), this.getY(), 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT);
+        guiGraphics.blit(GuiPipeline.TEXTURED, MACHINE_TOP, this.getX(), this.getY(), 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT);
 
         guiGraphics.pose().popMatrix();
         renderReveal(guiGraphics);
@@ -388,7 +387,7 @@ public class MobWheel extends AbstractWheel {
     }
 
     private float getBounciness() {
-        return Mth.lerp(Mth.clamp(this.shakeAmplitude, 0f, 1f), MIN_BOUNCINESS, MAX_BOUNCINESS);
+        return Mth.lerp(Math.clamp(this.shakeAmplitude, 0f, 1f), MIN_BOUNCINESS, MAX_BOUNCINESS);
     }
 
     private Ball getClosestToExit(List<Ball> balls) {
@@ -464,12 +463,12 @@ public class MobWheel extends AbstractWheel {
             return 12;
         }
 
-        public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        public void extractRenderState(GuiGraphicsExtractor guiGraphics, float partialTick) {
             guiGraphics.pose().pushMatrix();
             guiGraphics.pose().translate(Mth.lerp(partialTick, oX, position.x), Mth.lerp(partialTick, oY, position.y));
             guiGraphics.pose().translate(dimensions.x/2, dimensions.y/2);
             guiGraphics.pose().rotate(Mth.lerp(partialTick, oRotation, rotation) * Mth.DEG_TO_RAD);
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ballTexture, -dimensions.x/2, -dimensions.y/2, textureU, textureV, dimensions.x, dimensions.y, textureWidth, textureHeight);
+            guiGraphics.blit(GuiPipeline.TEXTURED, ballTexture, -dimensions.x/2, -dimensions.y/2, textureU, textureV, dimensions.x, dimensions.y, textureWidth, textureHeight);
             guiGraphics.pose().popMatrix();
         }
 
@@ -553,11 +552,11 @@ public class MobWheel extends AbstractWheel {
                 return;
             }
 
-            float strength = Mth.clamp(impactSpeed / 12f, 0f, 1f);
+            float strength = Math.clamp(impactSpeed / 12f, 0f, 1f);
             float volume = Mth.lerp(strength, 0.05f, 0.6f);
             float pitch = Mth.lerp(strength, 0.75f, 1.15f) * (0.97f + shakeRandom.nextFloat() * 0.06f);
 
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(BALL_HIT, pitch, volume));
+            Minecraft.getInstance().getSoundManager().play(Scavenger.forUI(BALL_HIT, pitch, volume));
             this.hitCooldown = BALL_HIT_COOLDOWN_TICKS;
             MobWheel.this.hitSoundCooldown = WHEEL_HIT_COOLDOWN_TICKS;
         }

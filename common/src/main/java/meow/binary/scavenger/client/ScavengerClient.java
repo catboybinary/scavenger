@@ -219,7 +219,7 @@ public final class ScavengerClient {
         return display;
     }
 
-    public static void renderHudInfo(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker) {
+    public static void renderHudInfo(GuiGraphicsExtractor guiGraphics) {
         if (ClientScavengerData.isEmpty()) {
             return;
         }

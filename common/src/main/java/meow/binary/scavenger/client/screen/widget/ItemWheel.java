@@ -3,7 +3,6 @@ package meow.binary.scavenger.client.screen.widget;
 import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import it.hurts.shatterbyte.shatterlib.client.animation.Tween;
 import it.hurts.shatterbyte.shatterlib.client.animation.easing.EaseType;
 import it.hurts.shatterbyte.shatterlib.client.animation.easing.TransitionType;
@@ -15,7 +14,8 @@ import meow.binary.scavenger.client.particle.StarUIParticle;
 import meow.binary.scavenger.client.screen.ScavengerWorldCreateScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.pipeline.variant.GuiRenderPipelineVariant;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -42,10 +42,13 @@ public class ItemWheel extends AbstractWheel {
     public static final Identifier ARROW = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/arrow.png");
     public static final double QUARTER_PI = Math.PI / 4d;
 
-    public static final RenderPipeline MULTIPLIED_PIPELINE = RenderPipeline.builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
-            .withColorTargetState(new ColorTargetState(new BlendFunction(BlendFactor.DST_COLOR, BlendFactor.ONE)))
-            .withLocation(Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "multiply"))
-            .build();
+    public static final GuiRenderPipelineVariant MULTIPLIED_VARIANT = new GuiRenderPipelineVariant(
+            "scavenger_multiplied",
+            true,
+            new ColorTargetState(new BlendFunction(BlendFactor.DST_COLOR, BlendFactor.ONE))
+    );
+
+    public static final GuiPipeline MULTIPLIED_PIPELINE = GuiPipeline.of(MULTIPLIED_VARIANT);
 
     boolean shouldPlaySound;
     private int lastSegment = -1;
@@ -94,7 +97,7 @@ public class ItemWheel extends AbstractWheel {
     }
 
     @Override
-    protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics) {
         //RenderUtils.renderOutline(guiGraphics, this.getX(), this.getY(), this.width, this.height, 0xffff0000);
         int currentSegment = lastSegment;
         int woodColor = AnimationUtils.COLOR.lerp(new ShatterColor(0xffffffff), new ShatterColor(0xff999999), darken).getARGB();
@@ -111,7 +114,7 @@ public class ItemWheel extends AbstractWheel {
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(this.getX() + this.width / 2f, this.getY() + this.height / 2f);
         guiGraphics.pose().rotate(rotation);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, WHEEL_WOOD, -105, -105, 0, 0, 210, 210, 210, 210, woodColor);
+        guiGraphics.blit(GuiPipeline.TEXTURED, WHEEL_WOOD, -105, -105, 0, 0, 210, 210, 210, 210, woodColor);
         if (isDone) {
             guiGraphics.pose().pushMatrix();
             guiGraphics.pose().rotate(-Mth.HALF_PI * ((currentSegment + 1) / 2));
@@ -125,14 +128,14 @@ public class ItemWheel extends AbstractWheel {
             guiGraphics.pose().rotate((float) QUARTER_PI);
         }
         guiGraphics.pose().popMatrix();
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, WHEEL_METAL, this.getX(), this.getY(), 0, 0, 210, 210, 210, 210);
+        guiGraphics.blit(GuiPipeline.TEXTURED, WHEEL_METAL, this.getX(), this.getY(), 0, 0, 210, 210, 210, 210);
 
         float arrowTilt = (float) (Math.max(0.65f, rotation % (QUARTER_PI)) - 0.65f) * 1.5f;
 
         guiGraphics.pose().pushMatrix();
         guiGraphics.pose().translate(this.getX() + this.width / 2f, this.getY() + 13);
         guiGraphics.pose().rotate(-arrowTilt);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ARROW, -15, -14, 0, 0, 30, 28, 30, 28);
+        guiGraphics.blit(GuiPipeline.TEXTURED, ARROW, -15, -14, 0, 0, 30, 28, 30, 28);
         guiGraphics.pose().popMatrix();
 
 //        guiGraphics.drawString(Minecraft.getInstance().font, String.valueOf(lastSegment), this.getX(), this.getY() + 18, 0xffffffff);
@@ -140,7 +143,7 @@ public class ItemWheel extends AbstractWheel {
 
         if (shouldPlaySound) {
             shouldPlaySound = false;
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 2f));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 2f, 1f));
         }
 
 
@@ -219,7 +222,7 @@ public class ItemWheel extends AbstractWheel {
             );
 
             ShatterColor color = new ShatterColor(0xfff8e7b5);
-            particle.setRenderPipeline(UIParticle.ADDITIVE_PIPELINE);
+            particle.setGuiPipeline(UIParticle.ADDITIVE_PIPELINE);
             particle.getTransform().setSize(new Vector2f(1, 1).mul(sparkleRandom.nextFloat(0.65f, 1.15f)));
             particle.getTransform().setRoll(sparkleRandom.nextFloat(-10f, 10f));
             particle.setGravity(0.33f);

@@ -41,7 +41,7 @@ public class WorldListEntryMixin {
     private LevelSummary summary;
 
     @Inject(method = "extractContent", at = @At("TAIL"))
-    private void showScavengerTooltip(GuiGraphicsExtractor guiGraphics, int x, int y, boolean hovered, float partialTick, CallbackInfo ci) {
+    private void showScavengerTooltip(GuiGraphicsExtractor graphics, boolean hovered, CallbackInfo ci) {
         if (!hovered) {
             return;
         }
@@ -81,10 +81,10 @@ public class WorldListEntryMixin {
                     .append(Component.translatable("scavenger.world_status.incomplete").withStyle(ChatFormatting.GRAY)));
         }
 
-        int mouseX = (int) minecraft.mouseHandler.getScaledXPos(minecraft.getWindow());
-        int mouseY = (int) minecraft.mouseHandler.getScaledYPos(minecraft.getWindow());
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
 
-        guiGraphics.setTooltipForNextFrame(minecraft.font, tooltip, Optional.empty(), mouseX, mouseY);
+        graphics.setTooltipForNextFrame(minecraft.font, tooltip, Optional.empty(), mouseX, mouseY);
     }
 
     @Unique

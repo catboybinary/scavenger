@@ -50,9 +50,9 @@ public final class CustomBatAi {
         double vy;
 
         if (mob.isInWater()) {
-            vy = Mth.clamp(dy * 0.15, -0.15, 0.15);
+            vy = Math.clamp(dy * 0.15, -0.15, 0.15);
         } else {
-            vy = Mth.clamp(dy * 0.12, -0.12, 0.12);
+            vy = Math.clamp(dy * 0.12, -0.12, 0.12);
         }
 
         mob.setDeltaMovement(vx, vy, vz);

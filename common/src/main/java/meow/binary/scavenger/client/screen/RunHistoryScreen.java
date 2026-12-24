@@ -151,7 +151,7 @@ public class RunHistoryScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
         guiGraphics.fill(0, 0, this.width, this.height, 0x99000000);
         int accentGlowColor = switch (category) {
             case MOB -> 0x5527b2e1;
@@ -185,7 +185,7 @@ public class RunHistoryScreen extends Screen {
                     headerY, 0xffffcc00, false);
         }
 
-        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(guiGraphics);
     }
 
     @Override
