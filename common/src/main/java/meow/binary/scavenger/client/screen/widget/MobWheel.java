@@ -411,6 +411,7 @@ public class MobWheel extends AbstractWheel {
             guiGraphics.pose().scale(revealProgress);
             guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BIG_BALLS, -32, -32, winningBallU*64, 0, 64, 64, 256, 256);
         } else {
+            guiGraphics.pose().scale(revealProgress);
             ShatterColor textColor = new ShatterColor(1f,1f,1f,textFade);
             int argb = textColor.getARGB();
 
