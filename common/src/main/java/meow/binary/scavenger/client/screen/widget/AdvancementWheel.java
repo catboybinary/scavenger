@@ -42,7 +42,7 @@ public class AdvancementWheel extends AbstractWheel {
 
     public static final int WIDTH = 198;
     public static final int HEIGHT = 155;
-    public static final int ENTRY_COUNT = 16;
+    public static final int ENTRY_COUNT = 48;
 
     public static final int INNER_X = 15;
     public static final int INNER_Y = 48;
@@ -229,6 +229,11 @@ public class AdvancementWheel extends AbstractWheel {
     }
 
     @Override
+    protected boolean shouldRevealEntry() {
+        return !CONFIG.wheels.removeAdvancementReveal;
+    }
+
+    @Override
     protected Component getCurrentEntryDescription() {
         AdvancementEntry entry = getCurrentEntry();
         return entry == null ? null : entry.description();
@@ -305,7 +310,7 @@ public class AdvancementWheel extends AbstractWheel {
 
         tween.setTransitionType(TransitionType.QUAD);
         tween.setEase(EaseType.EASE_OUT);
-        tween.tweenMethod(this::setRotation, rotation, rotation + screen.random.nextFloat(16, advancementList.size() + 16), Scavenger.CONFIG.wheels.modifierRollTime + 0.05d);
+        tween.tweenMethod(this::setRotation, rotation, rotation + screen.random.nextFloat(advancementList.size(), advancementList.size()*2), CONFIG.wheels.advancementRollTime + 0.05d);
         tween.parallel().tweenRunnable(() -> {
             tween.kill();
             finishingTween.kill();
@@ -315,7 +320,7 @@ public class AdvancementWheel extends AbstractWheel {
             finishingTween.tweenRunnable(() -> Minecraft.getInstance().submit(this::finishSpin));
             finishingTween.tweenMethod(this::setRotation, rotation, Mth.floor(rotation) + 0.5f, 0.5d);
             finishingTween.start();
-        }).setDelay(Scavenger.CONFIG.wheels.modifierRollTime);
+        }).setDelay(Scavenger.CONFIG.wheels.advancementRollTime);
     }
 
     @Override

@@ -95,6 +95,8 @@ public class Config extends ShatterConfig {
 
     public static class WheelsCategory {
         public float itemRollTime = 4.5f;
+        public float advancementRollTime = 4.5f;
+        public float mobRollTime = 2.75f;
         public float modifierRollTime = 1.45f;
         @Range(min = 0.25f, max = 2f, step = 0.05f)
         public float scaleItemWheel = 1f;
@@ -106,6 +108,10 @@ public class Config extends ShatterConfig {
         public float scaleModifierWheel = 1f;
         @Comment("Removes the item reveal animation at the item wheel screen")
         public boolean removeItemReveal = false;
+        @Comment("Removes the advancement reveal animation at the advancement wheel screen")
+        public boolean removeAdvancementReveal = false;
+        @Comment("Removes the mob reveal animation at the mob wheel screen")
+        public boolean removeMobReveal = false;
         @Comment("Allows spinning the item and modifier wheels by clicking anywhere on the screen instead of only the wheel widget")
         public boolean clickAnywhereToSpin = false;
     }
@@ -214,5 +220,11 @@ public class Config extends ShatterConfig {
         public boolean staticVictoryTitle = false;
         @Comment("Moves the buttons on the world create screen horizontally")
         public int menuButtonsXOffset = 0;
+        @Comment("Displays the selected item on the side of the screen")
+        public boolean displayDebugSelectedItem = false;
+        @Comment("Displays the selected advancement on the side of the screen")
+        public boolean displayDebugSelectedAdvancement = false;
+        @Comment("Displays the selected mob on the side of the screen")
+        public boolean displayDebugSelectedMob = false;
     }
 }

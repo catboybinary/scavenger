@@ -34,6 +34,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static meow.binary.scavenger.Scavenger.CONFIG;
+
 public class ItemWheel extends AbstractWheel {
     public static final Identifier WHEEL_METAL = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/wheel_metal.png");
     public static final Identifier WHEEL_WOOD = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/wheel_wood.png");
@@ -146,6 +148,11 @@ public class ItemWheel extends AbstractWheel {
 
         guiGraphics.pose().popMatrix();
         renderReveal(guiGraphics);
+    }
+
+    @Override
+    protected boolean shouldRevealEntry() {
+        return !CONFIG.wheels.removeItemReveal;
     }
 
     @Override
