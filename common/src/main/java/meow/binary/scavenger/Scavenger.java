@@ -77,7 +77,7 @@ public final class Scavenger {
         ScavengerSavedData data = ScavengerSavedData.get(server);
         refreshSingularityState(data);
         if (data.isEmpty()) return;
-        SyncScavengerDataPacket packet = new SyncScavengerDataPacket(data.getGameType(), data.getTargetId(), data.getModifierId(), data.getWinTimestamp(), false, serverPlayer.level().getSeed(), resolveAdvancement(server, data));
+        SyncScavengerDataPacket packet = new SyncScavengerDataPacket(data.getGameType(), data.getTargetId(), data.getModifierId(), data.getWinTimestamp(), false, serverPlayer.level().getSeed(), resolveAdvancement(server, data), countAvailableAdvancements(server));
         ShatterLibNetwork.sendToPlayer(serverPlayer, packet);
     }
 
@@ -110,6 +110,13 @@ public final class Scavenger {
         return new AdvancementEntry(targetId, display.type(), display.title(), display.description(), display.icon().create());
     }
 
+    private static int countAvailableAdvancements(MinecraftServer server) {
+        return (int) server.getAdvancements().getAllAdvancements().stream()
+                .filter(holder -> CONFIG.gameplay.isAdvancementAllowed(holder.id()))
+                .filter(holder -> holder.value().display().isPresent())
+                .count();
+    }
+
     private static void refreshSingularityState(ScavengerSavedData data) {
         ModifierState.setSingularityActive(!data.isEmpty() && data.getModifierId().equals(Modifiers.SINGULARITY.getId()));
     }
@@ -140,7 +147,7 @@ public final class Scavenger {
 
         data.win(player.level().getGameTime());
         MinecraftServer server = player.level().getServer();
-        SyncScavengerDataPacket packet = new SyncScavengerDataPacket(data.getGameType(), data.getTargetId(), data.getModifierId(), data.getWinTimestamp(), true, player.level().getSeed(), resolveAdvancement(server, data));
+        SyncScavengerDataPacket packet = new SyncScavengerDataPacket(data.getGameType(), data.getTargetId(), data.getModifierId(), data.getWinTimestamp(), true, player.level().getSeed(), resolveAdvancement(server, data), countAvailableAdvancements(server));
         server.saveEverything(true, false, false);
 
         Collection<ServerPlayer> players = server.getPlayerList().getPlayers();

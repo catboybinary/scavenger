@@ -46,6 +46,8 @@
   "scavenger.run_history.delete_confirm": "Are you sure? Right-click again to confirm",
   "scavenger.config": "Scavenger Config [BETA]",
   "scavenger.items_found": "Items found: %s/%s",
+  "scavenger.mobs_found": "Mobs found: %s/%s",
+  "scavenger.advancements_found": "Advancements found: %s/%s",
 
   "scavenger.advancement": "ADVANCEMENT",
   "scavenger.mob": "MOB",

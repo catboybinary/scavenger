@@ -46,6 +46,8 @@
   "scavenger.run_history.delete_confirm": "Упевнені? Натисніть ПКМ ще раз для підтвердження",
   "scavenger.config": "Налаштування Scavenger [БЕТА]",
   "scavenger.items_found": "Предметів знайдено: %s/%s",
+  "scavenger.mobs_found": "Мобів знайдено: %s/%s",
+  "scavenger.advancements_found": "Досягнень здобуто: %s/%s",
 
   "scavenger.advancement": "ДОСЯГНЕННЯ",
   "scavenger.mob": "МОБ",

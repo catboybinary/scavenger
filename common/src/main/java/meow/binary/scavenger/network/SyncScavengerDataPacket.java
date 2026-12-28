@@ -34,6 +34,9 @@ public class SyncScavengerDataPacket extends Packet {
     public long getWorldSeed() {
         return worldSeed;
     }
+    public int getAdvancementTotal() {
+        return advancementTotal;
+    }
 
     ScavengerSavedData.GameType gameType;
     Identifier targetId;
@@ -42,6 +45,7 @@ public class SyncScavengerDataPacket extends Packet {
     long winTimestamp;
     public boolean isWin;
     long worldSeed;
+    int advancementTotal;
 
     public SyncScavengerDataPacket(RegistryFriendlyByteBuf buf) {
         super(buf);
@@ -58,10 +62,12 @@ public class SyncScavengerDataPacket extends Packet {
                 ComponentSerialization.STREAM_CODEC.decode(buf),
                 ItemStack.OPTIONAL_STREAM_CODEC.decode(buf)
         );
+        this.advancementTotal = buf.readVarInt();
     }
 
     public SyncScavengerDataPacket(ScavengerSavedData.GameType gameType, Identifier targetId, Identifier modifier,
-                                   long winTimestamp, boolean isWin, long worldSeed, AdvancementEntry advancement) {
+                                   long winTimestamp, boolean isWin, long worldSeed, AdvancementEntry advancement,
+                                   int advancementTotal) {
         this.gameType = gameType;
         this.targetId = targetId;
         this.modifier = modifier;
@@ -69,6 +75,7 @@ public class SyncScavengerDataPacket extends Packet {
         this.isWin = isWin;
         this.worldSeed = worldSeed;
         this.advancement = advancement;
+        this.advancementTotal = advancementTotal;
     }
 
     @Override
@@ -84,6 +91,7 @@ public class SyncScavengerDataPacket extends Packet {
         ComponentSerialization.STREAM_CODEC.encode(buf, advancement.name());
         ComponentSerialization.STREAM_CODEC.encode(buf, advancement.description());
         ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, advancement.icon());
+        buf.writeVarInt(advancementTotal);
     }
 
     @Override

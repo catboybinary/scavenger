@@ -20,6 +20,7 @@ public class ClientScavengerData {
     public static Identifier modifier = Modifiers.NONE.getId();
     public static long winTimestamp = 0L;
     public static long worldSeed = 0L;
+    public static int advancementTotal = 0;
 
     public static void setTarget(ScavengerSavedData.GameType type, Identifier targetId, AdvancementEntry advancementEntry) {
         gameType = type;

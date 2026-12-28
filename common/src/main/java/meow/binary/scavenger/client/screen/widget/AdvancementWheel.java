@@ -65,7 +65,7 @@ public class AdvancementWheel extends AbstractWheel {
         List<AdvancementEntry> candidates = new ArrayList<>();
 
         for (AdvancementHolder holder : screen.getAvailableAdvancements()) {
-            if (CONFIG.wheels.advancementBlacklist.contains(holder.id())) {
+            if (!CONFIG.gameplay.isAdvancementAllowed(holder.id())) {
                 continue;
             }
 

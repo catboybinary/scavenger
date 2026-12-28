@@ -3,6 +3,7 @@ package meow.binary.scavenger.client.screen.widget;
 import it.hurts.shatterbyte.shatterlib.client.animation.Tween;
 import it.hurts.shatterbyte.shatterlib.client.animation.easing.EaseType;
 import it.hurts.shatterbyte.shatterlib.client.animation.easing.TransitionType;
+import it.hurts.shatterbyte.shatterlib.util.ShatterColor;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.client.screen.ScavengerWorldCreateScreen;
 import net.minecraft.ChatFormatting;
@@ -15,6 +16,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -44,6 +46,7 @@ public class MobWheel extends AbstractWheel {
     public static final Identifier MACHINE = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/mob_machine.png");
     public static final Identifier MACHINE_TOP = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/mob_machine_top.png");
     public static final Identifier MACHINE_THINGY = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/mob_machine_thingy.png");
+    public static final Identifier BIG_BALLS = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/big_balls.png");
     public static final SoundEvent BALL_HIT = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "ball"));
 
     private static final float MIN_BOUNCINESS = 0.5f;
@@ -64,6 +67,7 @@ public class MobWheel extends AbstractWheel {
     private List<EntityType<?>> mobCandidates;
 
     Ball winningBall;
+    float openingSequence;
     private EntityType<?> selectedEntityType;
     private ItemStack selectedEgg = ItemStack.EMPTY;
 
@@ -71,6 +75,21 @@ public class MobWheel extends AbstractWheel {
         super(x, y, WIDTH, HEIGHT, screen);
         initMobCandidates();
         this.initBalls();
+    }
+
+    public static boolean isRollableMob(EntityType<?> entityType) {
+        boolean isMisc = entityType.getCategory() == MobCategory.MISC && !(
+                entityType.equals(EntityTypes.COPPER_GOLEM)
+                        || entityType.equals(EntityTypes.SNOW_GOLEM)
+                        || entityType.equals(EntityTypes.IRON_GOLEM)
+                        || entityType.equals(EntityTypes.VILLAGER)
+        );
+
+        if (isMisc || !DefaultAttributes.hasSupplier(entityType)) {
+            return false;
+        }
+
+        return CONFIG.gameplay.isMobAllowed(EntityType.getKey(entityType));
     }
 
     private void initMobCandidates() {
@@ -81,20 +100,9 @@ public class MobWheel extends AbstractWheel {
         List<EntityType<?>> candidates = new ArrayList<>();
 
         for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
-            if (type.getCategory() == MobCategory.MISC) {
-                continue;
+            if (isRollableMob(type)) {
+                candidates.add(type);
             }
-
-            // Types without default attributes are not living mobs.
-            if (!DefaultAttributes.hasSupplier(type)) {
-                continue;
-            }
-
-            if (CONFIG.wheels.mobBlacklist.contains(EntityType.getKey(type))) {
-                continue;
-            }
-
-            candidates.add(type);
         }
 
         if (candidates.isEmpty()) {
@@ -333,6 +341,60 @@ public class MobWheel extends AbstractWheel {
     }
 
     @Override
+    protected void configureRevealTween(Tween tween) {
+        tween.tweenMethod(f -> this.openingSequence = f, 0f, 0f, 0f);
+        tween.setTransitionType(TransitionType.CUBIC);
+        tween.tweenMethod(this::setRevealProgress, 0f, 1f, 0.75d).setEaseType(EaseType.EASE_OUT);
+        tween.parallel().tweenMethod(f -> this.openingSequence = f, 0f, 1f, 1).setTransitionType(TransitionType.LINEAR);
+    }
+
+    @Override
+    protected void renderReveal(GuiGraphicsExtractor guiGraphics) {
+        if (revealProgress <= 0.05f || !hasRevealEntry()) {
+            return;
+        }
+
+        guiGraphics.pose().pushMatrix();
+        ShatterColor color = new ShatterColor(0x88000000);
+        guiGraphics.fill(0, 0, screen.width, screen.height, color.multiply(1,1,1, revealProgress).getARGB());
+        Font font = Minecraft.getInstance().font;
+        ItemStack stack = getCurrentEntryStack();
+
+        if (openingSequence > 0.05f) {
+            guiGraphics.pose().translate(
+                    shakeRandom.nextFloat(-openingSequence, openingSequence),
+                    shakeRandom.nextFloat(-openingSequence, openingSequence)
+            );
+        }
+
+        guiGraphics.pose().translate(this.width / 2f + this.getX(), this.height / 2f + this.getY());
+        if (openingSequence < 1) {
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BIG_BALLS, -32, -32, winningBall.textureU*64, 0, 64, 64, 256, 192);
+        }
+
+        guiGraphics.pose().scale(revealProgress * 3);
+        guiGraphics.item(stack, -8, -8);
+        Component name = getCurrentEntryName();
+        List<FormattedCharSequence> list = font.split(name, 192 / 2);
+        guiGraphics.pose().scale(0.5f);
+        int y = 20;
+        for (FormattedCharSequence sequence : list) {
+            guiGraphics.text(font, sequence, -font.width(sequence) / 2, y, 0xffffffff, true);
+            y += 10;
+        }
+        Component description = getCurrentEntryDescription();
+        if (description != null && !description.getString().isEmpty()) {
+            guiGraphics.pose().scale(0.66f);
+            y = (int) (y * 1.5f) + 4;
+            for (FormattedCharSequence sequence : font.split(description, 192)) {
+                guiGraphics.text(font, sequence, -font.width(sequence) / 2, y, 0xffffffff, true);
+                y += 9;
+            }
+        }
+        guiGraphics.pose().popMatrix();
+    }
+
+    @Override
     protected void finishSpin() {
         Ball ball = this.getClosestToExit(balls);
 
@@ -469,7 +531,7 @@ public class MobWheel extends AbstractWheel {
             guiGraphics.pose().translate(Mth.lerp(partialTick, oX, position.x), Mth.lerp(partialTick, oY, position.y));
             guiGraphics.pose().translate(dimensions.x/2, dimensions.y/2);
             guiGraphics.pose().rotate(Mth.lerp(partialTick, oRotation, rotation) * Mth.DEG_TO_RAD);
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ballTexture, -dimensions.x/2, -dimensions.y/2, textureU, textureV, dimensions.x, dimensions.y, textureWidth, textureHeight);
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ballTexture, -dimensions.x/2, -dimensions.y/2, textureU*SIZE, textureV*SIZE, dimensions.x, dimensions.y, textureWidth, textureHeight);
             guiGraphics.pose().popMatrix();
         }
 
@@ -620,7 +682,6 @@ public class MobWheel extends AbstractWheel {
             }
             this.valid = false;
 
-            // Decorative shadow balls must never become the chosen ball.
             if (this.entityType != null) {
                 winningBall = this;
             }
@@ -633,8 +694,8 @@ public class MobWheel extends AbstractWheel {
 
     private Ball createRandomBall(float x, float y, EntityType<?> entityType, Random random) {
         int sprite = random.nextInt(Ball.ATLAS_COLUMNS * Ball.ATLAS_ROWS);
-        int u = (sprite % Ball.ATLAS_COLUMNS) * Ball.SIZE;
-        int v = (sprite / Ball.ATLAS_COLUMNS) * Ball.SIZE;
+        int u = (sprite % Ball.ATLAS_COLUMNS);
+        int v = (sprite / Ball.ATLAS_COLUMNS);
         return new Ball(x, y, Ball.ATLAS, entityType, u, v, Ball.ATLAS_WIDTH, Ball.ATLAS_HEIGHT);
     }
 }
