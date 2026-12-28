@@ -14,6 +14,7 @@ import meow.binary.scavenger.data.ScavengerSavedData;
 import meow.binary.scavenger.mixin.CreateWorldScreenAccessor;
 import meow.binary.scavenger.registry.Modifiers;
 import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -30,6 +31,7 @@ import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
@@ -41,6 +43,7 @@ import net.minecraft.world.level.storage.LevelSummary;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.Normalizer;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -234,6 +237,41 @@ public class ScavengerWorldCreateScreen extends Screen {
             }
             this.chosenModifier = this.autoCreateModifier;
             this.minecraft.submit(() -> this.createWorld());
+        }
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+        super.extractRenderState(graphics, mouseX, mouseY, a);
+        Component debugInfo = switch (gameType) {
+            case ITEM -> {
+                if (Scavenger.CONFIG.misc.displayDebugSelectedItem) {
+                    yield chosenItem.getDefaultInstance().getHoverName();
+                }
+                yield null;
+            }
+            case MOB -> {
+                if (Scavenger.CONFIG.misc.displayDebugSelectedMob) {
+                    yield BuiltInRegistries.ENTITY_TYPE.getValue(chosenMob).getDescription();
+                }
+                yield null;
+            }
+            case ADVANCEMENT -> {
+                if (Scavenger.CONFIG.misc.displayDebugSelectedAdvancement) {
+                    yield Scavenger.CACHED_ADVANCEMENTS.get(chosenAdvancement).name();
+                }
+                yield null;
+            }
+            case null, default -> null;
+        };
+
+        if (debugInfo != null) {
+            List<FormattedCharSequence> lines = font.split(debugInfo, 200);
+            int y = 4;
+            for (FormattedCharSequence line : lines) {
+                graphics.text(font, line, 4, y, 0xffffffff, true);
+                y+=font.lineHeight;
+            }
         }
     }
 

@@ -37,7 +37,7 @@ public abstract class AbstractWheel extends AbstractWidget {
     protected float yOffset;
     protected float darken;
     protected float rotation;
-    protected float revealScale;
+    protected float revealProgress;
 
     protected boolean isDone;
     protected boolean rolling;
@@ -63,16 +63,16 @@ public abstract class AbstractWheel extends AbstractWidget {
         this.darken = darken;
     }
 
-    public float getRevealScale() {
-        return revealScale;
+    public float getRevealProgress() {
+        return revealProgress;
     }
 
-    public void setRevealScale(float revealScale) {
-        this.revealScale = revealScale;
+    public void setRevealProgress(float revealProgress) {
+        this.revealProgress = revealProgress;
     }
 
     public boolean isRevealing() {
-        return revealScale > 0.05f;
+        return revealProgress > 0.05f;
     }
 
     /**
@@ -81,14 +81,14 @@ public abstract class AbstractWheel extends AbstractWidget {
      */
     public void hideReveal() {
         if (!isRevealing()) {
-            revealScale = 0f;
+            revealProgress = 0f;
             return;
         }
 
         scaleTween.kill();
         scaleTween = Tween.create();
         scaleTween.setTransitionType(TransitionType.CUBIC);
-        scaleTween.tweenMethod(this::setRevealScale, revealScale, 0f, 0.25d).setEaseType(EaseType.EASE_IN);
+        scaleTween.tweenMethod(this::setRevealProgress, revealProgress, 0f, 0.25d).setEaseType(EaseType.EASE_IN);
         scaleTween.start();
     }
 
@@ -111,7 +111,7 @@ public abstract class AbstractWheel extends AbstractWidget {
 
         scaleTween.kill();
         scaleTween = Tween.create();
-        scaleTween.tweenMethod(this::setRevealScale, 0f, 0f, 0);
+        scaleTween.tweenMethod(this::setRevealProgress, 0f, 0f, 0);
         scaleTween.start();
 
         clearSelection();
@@ -145,12 +145,8 @@ public abstract class AbstractWheel extends AbstractWidget {
 
     public abstract void setRotation(float rotation);
 
-    /**
-     * Whether the floating icon/name popup should be shown when a spin finishes. Wheels without a
-     * single item-like entry (such as the modifier wheel) can disable it.
-     */
     protected boolean shouldRevealEntry() {
-        return !Scavenger.CONFIG.wheels.removeItemReveal;
+        return true;
     }
 
     protected void finishSpin() {
@@ -182,24 +178,27 @@ public abstract class AbstractWheel extends AbstractWidget {
     protected void revealEntry() {
         scaleTween.kill();
         scaleTween = Tween.create();
-        scaleTween.setTransitionType(TransitionType.CUBIC);
-        scaleTween.tweenMethod(this::setRevealScale, 0f, 3f, 0.75d).setEaseType(EaseType.EASE_OUT);
+        configureRevealTween(scaleTween);
         scaleTween.start();
     }
 
+    protected void configureRevealTween(Tween tween) {
+        tween.setTransitionType(TransitionType.CUBIC);
+        tween.tweenMethod(this::setRevealProgress, 0f, 1f, 0.75d).setEaseType(EaseType.EASE_OUT);
+    }
+
     protected void renderReveal(GuiGraphicsExtractor guiGraphics) {
-        if (revealScale <= 0.05f || !hasRevealEntry()) {
+        if (revealProgress <= 0.05f || !hasRevealEntry()) {
             return;
         }
 
         guiGraphics.pose().pushMatrix();
         ShatterColor color = new ShatterColor(0x88000000);
-        guiGraphics.fill(0, 0, screen.width, screen.height, color.multiply(1,1,1, revealScale/3f).getARGB());
+        guiGraphics.fill(0, 0, screen.width, screen.height, color.multiply(1,1,1, revealProgress).getARGB());
         Font font = Minecraft.getInstance().font;
         ItemStack stack = getCurrentEntryStack();
         guiGraphics.pose().translate(this.width / 2f + this.getX(), this.height / 2f + this.getY());
-        guiGraphics.pose().scale(revealScale);
-        //guiGraphics.blit(RenderPipelines.GUI_TEXTURED, SHADOW, -16, -16, 0, 0, 32, 32, 32, 32, 0xffffffff);
+        guiGraphics.pose().scale(revealProgress * 3);
         guiGraphics.item(stack, -8, -8);
         Component name = getCurrentEntryName();
         List<FormattedCharSequence> list = font.split(name, 192 / 2);

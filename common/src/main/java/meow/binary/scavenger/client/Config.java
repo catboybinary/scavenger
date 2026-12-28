@@ -95,6 +95,8 @@ public class Config extends ShatterConfig {
 
     public static class WheelsCategory {
         public float itemRollTime = 4.5f;
+        public float advancementRollTime = 4.5f;
+        public float mobRollTime = 2.75f;
         public float modifierRollTime = 1.45f;
         @Range(min = 0.25f, max = 2f, step = 0.05f)
         public float scaleItemWheel = 1f;
@@ -106,21 +108,12 @@ public class Config extends ShatterConfig {
         public float scaleModifierWheel = 1f;
         @Comment("Removes the item reveal animation at the item wheel screen")
         public boolean removeItemReveal = false;
+        @Comment("Removes the advancement reveal animation at the advancement wheel screen")
+        public boolean removeAdvancementReveal = false;
+        @Comment("Removes the mob reveal animation at the mob wheel screen")
+        public boolean removeMobReveal = false;
         @Comment("Allows spinning the item and modifier wheels by clicking anywhere on the screen instead of only the wheel widget")
         public boolean clickAnywhereToSpin = false;
-        @Comment("Advancement ids that will never appear on the advancement wheel")
-        public ArrayList<Identifier> advancementBlacklist = new ArrayList<>(List.of(
-                Identifier.parse("minecraft:story/root"),
-                Identifier.parse("minecraft:nether/root"),
-                Identifier.parse("minecraft:end/root"),
-                Identifier.parse("minecraft:adventure/root"),
-                Identifier.parse("minecraft:husbandry/root")
-        ));
-        @Comment("Entity type ids that will never appear on the mob wheel")
-        public ArrayList<Identifier> mobBlacklist = new ArrayList<>(List.of(
-                Identifier.parse("minecraft:illusioner"),
-                Identifier.parse("minecraft:giant")
-        ));
     }
 
     public static class GameplayCategory {
@@ -130,12 +123,53 @@ public class Config extends ShatterConfig {
         @Comment("If true, rollableItems is a blacklist. If false, rollableItems is a whitelist")
         public boolean rollableItemsIsBlacklist = true;
 
+        @Comment("Advancement ids used to limit random advancement rolls")
+        public ArrayList<Identifier> rollableAdvancements = new ArrayList<>(List.of(
+                Identifier.parse("minecraft:story/root"),
+                Identifier.parse("minecraft:nether/root"),
+                Identifier.parse("minecraft:end/root"),
+                Identifier.parse("minecraft:adventure/root"),
+                Identifier.parse("minecraft:husbandry/root")
+        ));
+
+        @Comment("If true, rollableAdvancements is a blacklist. If false, rollableAdvancements is a whitelist")
+        public boolean rollableAdvancementsIsBlacklist = true;
+
+        @Comment("Entity type ids used to limit random mob rolls")
+        public ArrayList<Identifier> rollableMobs = new ArrayList<>(List.of(
+                Identifier.parse("minecraft:illusioner"),
+                Identifier.parse("minecraft:giant")
+        ));
+
+        @Comment("If true, rollableMobs is a blacklist. If false, rollableMobs is a whitelist")
+        public boolean rollableMobsIsBlacklist = true;
+
+        public boolean isAdvancementAllowed(Identifier id) {
+            if (rollableAdvancements == null || rollableAdvancements.isEmpty()) {
+                return true;
+            }
+            return rollableAdvancementsIsBlacklist != rollableAdvancements.contains(id);
+        }
+
+        public boolean isMobAllowed(Identifier id) {
+            if (rollableMobs == null || rollableMobs.isEmpty()) {
+                return true;
+            }
+            return rollableMobsIsBlacklist != rollableMobs.contains(id);
+        }
+
         public ArrayList<Identifier> modifierBlacklist = new ArrayList<>() {{
             add(Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "none"));
         }};
 
         @Comment("Removes items from the pool after winning by adding or removing them from the rollableItems list")
         public boolean removeItemAfterWin = true;
+
+        @Comment("Removes mobs from the pool after winning by adding or removing them from the rollableMobs list")
+        public boolean removeMobAfterWin = true;
+
+        @Comment("Removes advancements from the pool after winning by adding or removing them from the rollableAdvancements list")
+        public boolean removeAdvancementAfterWin = true;
 
         @Comment("Skips the modifier wheel and creates the world immediately with no modifier")
         public boolean skipModifierWheel = false;
@@ -186,5 +220,11 @@ public class Config extends ShatterConfig {
         public boolean staticVictoryTitle = false;
         @Comment("Moves the buttons on the world create screen horizontally")
         public int menuButtonsXOffset = 0;
+        @Comment("Displays the selected item on the side of the screen")
+        public boolean displayDebugSelectedItem = false;
+        @Comment("Displays the selected advancement on the side of the screen")
+        public boolean displayDebugSelectedAdvancement = false;
+        @Comment("Displays the selected mob on the side of the screen")
+        public boolean displayDebugSelectedMob = false;
     }
 }

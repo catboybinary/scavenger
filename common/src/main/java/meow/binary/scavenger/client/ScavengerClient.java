@@ -49,6 +49,7 @@ public final class ScavengerClient {
             ClientScavengerData.modifier = syncScavengerDataPacket.getModifier();
             ClientScavengerData.winTimestamp = syncScavengerDataPacket.getWinTimestamp();
             ClientScavengerData.worldSeed = syncScavengerDataPacket.getWorldSeed();
+            ClientScavengerData.advancementTotal = syncScavengerDataPacket.getAdvancementTotal();
 
             if (!syncScavengerDataPacket.isWin) {
                 Minecraft minecraft = Minecraft.getInstance();
@@ -60,20 +61,51 @@ public final class ScavengerClient {
 
             Minecraft.getInstance().gui.setScreen(new VictoryScreen());
 
-            if (!CONFIG.gameplay.removeItemAfterWin
-                    || ClientScavengerData.gameType != ScavengerSavedData.GameType.ITEM) {
-                return;
-            }
-
-            if (CONFIG.gameplay.rollableItemsIsBlacklist && !CONFIG.gameplay.rollableItems.contains(ClientScavengerData.item)) {
-                CONFIG.gameplay.rollableItems.add(ClientScavengerData.item);
-                Scavenger.saveConfig();
-                return;
-            }
-
-            if (!CONFIG.gameplay.rollableItemsIsBlacklist) {
-                CONFIG.gameplay.rollableItems.remove(ClientScavengerData.item);
-                Scavenger.saveConfig();
+            switch (ClientScavengerData.gameType) {
+                case ITEM -> {
+                    if (!CONFIG.gameplay.removeItemAfterWin) {
+                        return;
+                    }
+                    if (CONFIG.gameplay.rollableItemsIsBlacklist) {
+                        if (!CONFIG.gameplay.rollableItems.contains(ClientScavengerData.item)) {
+                            CONFIG.gameplay.rollableItems.add(ClientScavengerData.item);
+                            Scavenger.saveConfig();
+                        }
+                    } else {
+                        CONFIG.gameplay.rollableItems.remove(ClientScavengerData.item);
+                        Scavenger.saveConfig();
+                    }
+                }
+                case MOB -> {
+                    if (!CONFIG.gameplay.removeMobAfterWin) {
+                        return;
+                    }
+                    Identifier mobId = ClientScavengerData.getTargetId();
+                    if (CONFIG.gameplay.rollableMobsIsBlacklist) {
+                        if (!CONFIG.gameplay.rollableMobs.contains(mobId)) {
+                            CONFIG.gameplay.rollableMobs.add(mobId);
+                            Scavenger.saveConfig();
+                        }
+                    } else {
+                        CONFIG.gameplay.rollableMobs.remove(mobId);
+                        Scavenger.saveConfig();
+                    }
+                }
+                case ADVANCEMENT -> {
+                    if (!CONFIG.gameplay.removeAdvancementAfterWin) {
+                        return;
+                    }
+                    Identifier advancementId = ClientScavengerData.getTargetId();
+                    if (CONFIG.gameplay.rollableAdvancementsIsBlacklist) {
+                        if (!CONFIG.gameplay.rollableAdvancements.contains(advancementId)) {
+                            CONFIG.gameplay.rollableAdvancements.add(advancementId);
+                            Scavenger.saveConfig();
+                        }
+                    } else {
+                        CONFIG.gameplay.rollableAdvancements.remove(advancementId);
+                        Scavenger.saveConfig();
+                    }
+                }
             }
         });
 

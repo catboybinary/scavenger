@@ -3,7 +3,11 @@ package meow.binary.scavenger.client.screen.widget;
 import it.hurts.shatterbyte.shatterlib.client.animation.Tween;
 import it.hurts.shatterbyte.shatterlib.client.animation.easing.EaseType;
 import it.hurts.shatterbyte.shatterlib.client.animation.easing.TransitionType;
+import it.hurts.shatterbyte.shatterlib.client.particle.UIParticle;
+import it.hurts.shatterbyte.shatterlib.util.RenderUtils;
+import it.hurts.shatterbyte.shatterlib.util.ShatterColor;
 import meow.binary.scavenger.Scavenger;
+import meow.binary.scavenger.client.particle.LidUIParticle;
 import meow.binary.scavenger.client.screen.ScavengerWorldCreateScreen;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -14,6 +18,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -43,6 +49,7 @@ public class MobWheel extends AbstractWheel {
     public static final Identifier MACHINE = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/mob_machine.png");
     public static final Identifier MACHINE_TOP = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/mob_machine_top.png");
     public static final Identifier MACHINE_THINGY = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/mob_machine_thingy.png");
+    public static final Identifier BIG_BALLS = Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "textures/gui/big_balls.png");
     public static final SoundEvent BALL_HIT = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "ball"));
 
     private static final float MIN_BOUNCINESS = 0.5f;
@@ -63,6 +70,14 @@ public class MobWheel extends AbstractWheel {
     private List<EntityType<?>> mobCandidates;
 
     Ball winningBall;
+    int winningBallU;
+
+    LidUIParticle lowerLid;
+    LidUIParticle lowerInnerLid;
+    LidUIParticle upperLid;
+
+    float openingSequence;
+    float textFade;
     private EntityType<?> selectedEntityType;
     private ItemStack selectedEgg = ItemStack.EMPTY;
 
@@ -70,6 +85,21 @@ public class MobWheel extends AbstractWheel {
         super(x, y, WIDTH, HEIGHT, screen);
         initMobCandidates();
         this.initBalls();
+    }
+
+    public static boolean isRollableMob(EntityType<?> entityType) {
+        boolean isMisc = entityType.getCategory() == MobCategory.MISC && !(
+                entityType.equals(EntityTypes.COPPER_GOLEM)
+                        || entityType.equals(EntityTypes.SNOW_GOLEM)
+                        || entityType.equals(EntityTypes.IRON_GOLEM)
+                        || entityType.equals(EntityTypes.VILLAGER)
+        );
+
+        if (isMisc || !DefaultAttributes.hasSupplier(entityType)) {
+            return false;
+        }
+
+        return CONFIG.gameplay.isMobAllowed(EntityType.getKey(entityType));
     }
 
     private void initMobCandidates() {
@@ -80,20 +110,9 @@ public class MobWheel extends AbstractWheel {
         List<EntityType<?>> candidates = new ArrayList<>();
 
         for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
-            if (type.getCategory() == MobCategory.MISC) {
-                continue;
+            if (isRollableMob(type)) {
+                candidates.add(type);
             }
-
-            // Types without default attributes are not living mobs.
-            if (!DefaultAttributes.hasSupplier(type)) {
-                continue;
-            }
-
-            if (CONFIG.wheels.mobBlacklist.contains(EntityType.getKey(type))) {
-                continue;
-            }
-
-            candidates.add(type);
         }
 
         if (candidates.isEmpty()) {
@@ -230,6 +249,25 @@ public class MobWheel extends AbstractWheel {
 
     @Override
     public void tick() {
+        if (this.lowerLid != null) {
+            lowerLid.tick();
+            if (lowerLid.isExpired()) {
+                lowerLid = null;
+            }
+        }
+        if (this.lowerInnerLid != null) {
+            lowerInnerLid.tick();
+            if (lowerInnerLid.isExpired()) {
+                lowerInnerLid = null;
+            }
+        }
+        if (this.upperLid != null) {
+            upperLid.tick();
+            if (upperLid.isExpired()) {
+                upperLid = null;
+            }
+        }
+
         if (hitSoundCooldown > 0) {
             hitSoundCooldown--;
         }
@@ -325,10 +363,96 @@ public class MobWheel extends AbstractWheel {
         tween.parallel().tweenMethod(this::setThingyRot, 0f, 3.1415926f, 0.25f).setTransitionType(TransitionType.QUAD).setEaseType(EaseType.EASE_IN);
         tween.tweenInterval(0.25d);
         tween.tweenMethod(this::setThingyRot, 3.1415926f, 0f, 0.5f).setTransitionType(TransitionType.CUBIC).setEaseType(EaseType.EASE_IN);
-        tween.tweenInterval(2.75d);
+        tween.tweenInterval(CONFIG.wheels.mobRollTime);
         tween.tweenMethod(this::setShakeAmplitude, 1f, 0f, 0.3);
         tween.tweenInterval(1d);
         tween.tweenRunnable(() -> Minecraft.getInstance().submit(this::finishSpin));
+    }
+
+    @Override
+    protected void configureRevealTween(Tween tween) {
+        tween.tweenMethod(f -> this.openingSequence = this.textFade = f, 0f, 0f, 0f);
+        tween.tweenInterval(0.75d);
+        tween.setTransitionType(TransitionType.CUBIC);
+        tween.tweenMethod(this::setRevealProgress, 0f, 1f, 0.75d).setEaseType(EaseType.EASE_OUT);
+        tween.parallel().tweenMethod(f -> this.openingSequence = f, 0f, 1f, 1).setTransitionType(TransitionType.LINEAR);
+        tween.tweenRunnable(this::spawnLidParticles);
+        tween.tweenInterval(0.2d);
+        tween.tweenMethod(f -> this.textFade = f, 0f, 1f, 0.5d).setTransitionType(TransitionType.LINEAR);
+    }
+
+    private void spawnLidParticles() {
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f));
+        this.upperLid = new LidUIParticle(winningBallU, 1, 60, 0, 0, UIParticle.Layer.SCREEN, 0);
+        this.lowerInnerLid = new LidUIParticle(winningBallU, 2, 60, 0, 0, UIParticle.Layer.SCREEN, 0);
+        this.lowerLid = new LidUIParticle(winningBallU, 3, 60, 0, 0, UIParticle.Layer.SCREEN, 0);
+    }
+
+    @Override
+    protected void renderReveal(GuiGraphicsExtractor guiGraphics) {
+        if (revealProgress <= 0.05f || !hasRevealEntry()) {
+            return;
+        }
+
+        guiGraphics.pose().pushMatrix();
+        ShatterColor color = new ShatterColor(0x88000000);
+        guiGraphics.fill(0, 0, screen.width, screen.height, color.multiply(1,1,1, revealProgress).getARGB());
+        Font font = Minecraft.getInstance().font;
+        ItemStack stack = getCurrentEntryStack();
+
+        guiGraphics.pose().translate(this.width / 2f + this.getX(), this.height / 2f + this.getY());
+        if (openingSequence < 1) {
+            guiGraphics.pose().translate(
+                    shakeRandom.nextFloat(-openingSequence, openingSequence),
+                    shakeRandom.nextFloat(-openingSequence, openingSequence)
+            );
+            guiGraphics.pose().rotate(-revealProgress*3.1415926f*2);
+            guiGraphics.pose().scale(revealProgress);
+            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BIG_BALLS, -32, -32, winningBallU*64, 0, 64, 64, 256, 256);
+        } else {
+            ShatterColor textColor = new ShatterColor(1f,1f,1f,textFade);
+            int argb = textColor.getARGB();
+
+            if (this.lowerInnerLid != null) {
+                lowerInnerLid.render(guiGraphics, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
+            }
+            guiGraphics.pose().pushMatrix();
+            guiGraphics.pose().scale(revealProgress * 2.5f);
+            guiGraphics.item(stack, -8, -8);
+            guiGraphics.pose().popMatrix();
+            if (this.lowerLid != null) {
+                lowerLid.render(guiGraphics, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
+            }
+            if (this.upperLid != null) {
+                upperLid.render(guiGraphics, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
+            }
+
+            guiGraphics.pose().scale(revealProgress * 2.5f);
+            Component name = getCurrentEntryName();
+            List<FormattedCharSequence> list = font.split(name, 192 / 2);
+            guiGraphics.pose().scale(0.5f);
+            int y = 20;
+            for (FormattedCharSequence sequence : list) {
+                guiGraphics.text(font, sequence, -font.width(sequence) / 2, y, argb, true);
+                y += 10;
+            }
+            Component description = getCurrentEntryDescription();
+            if (description != null && !description.getString().isEmpty()) {
+                guiGraphics.pose().scale(0.66f);
+                y = (int) (y * 1.5f) + 4;
+                for (FormattedCharSequence sequence : font.split(description, 192)) {
+                    guiGraphics.text(font, sequence, -font.width(sequence) / 2, y, argb, true);
+                    y += 9;
+                }
+            }
+        }
+
+        guiGraphics.pose().popMatrix();
+    }
+
+    @Override
+    protected boolean shouldRevealEntry() {
+        return !CONFIG.wheels.removeMobReveal;
     }
 
     @Override
@@ -344,9 +468,19 @@ public class MobWheel extends AbstractWheel {
             ball.winning = true;
             this.selectedEntityType = ball.entityType;
             this.selectedEgg = createSpawnEgg(ball.entityType);
+            this.winningBallU = ball.textureU;
+        }
+        if (!shouldRevealEntry()) {
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f));
         }
 
-        super.finishSpin();
+        isDone = true;
+        rolling = false;
+        applySelection();
+
+        if (shouldRevealEntry() && hasRevealEntry()) {
+            revealEntry();
+        }
     }
 
     @Override
@@ -468,7 +602,7 @@ public class MobWheel extends AbstractWheel {
             guiGraphics.pose().translate(Mth.lerp(partialTick, oX, position.x), Mth.lerp(partialTick, oY, position.y));
             guiGraphics.pose().translate(dimensions.x/2, dimensions.y/2);
             guiGraphics.pose().rotate(Mth.lerp(partialTick, oRotation, rotation) * Mth.DEG_TO_RAD);
-            guiGraphics.blit(GuiPipeline.TEXTURED, ballTexture, -dimensions.x/2, -dimensions.y/2, textureU, textureV, dimensions.x, dimensions.y, textureWidth, textureHeight);
+            guiGraphics.blit(GuiPipeline.TEXTURED, ballTexture, -dimensions.x/2, -dimensions.y/2, textureU*SIZE, textureV*SIZE, dimensions.x, dimensions.y, textureWidth, textureHeight);
             guiGraphics.pose().popMatrix();
         }
 
@@ -619,7 +753,6 @@ public class MobWheel extends AbstractWheel {
             }
             this.valid = false;
 
-            // Decorative shadow balls must never become the chosen ball.
             if (this.entityType != null) {
                 winningBall = this;
             }
@@ -632,8 +765,8 @@ public class MobWheel extends AbstractWheel {
 
     private Ball createRandomBall(float x, float y, EntityType<?> entityType, Random random) {
         int sprite = random.nextInt(Ball.ATLAS_COLUMNS * Ball.ATLAS_ROWS);
-        int u = (sprite % Ball.ATLAS_COLUMNS) * Ball.SIZE;
-        int v = (sprite / Ball.ATLAS_COLUMNS) * Ball.SIZE;
+        int u = (sprite % Ball.ATLAS_COLUMNS);
+        int v = (sprite / Ball.ATLAS_COLUMNS);
         return new Ball(x, y, Ball.ATLAS, entityType, u, v, Ball.ATLAS_WIDTH, Ball.ATLAS_HEIGHT);
     }
 }

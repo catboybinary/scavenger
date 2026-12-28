@@ -295,7 +295,7 @@ public class ModifierWheel extends AbstractWheel {
         finishingTween.kill();
         tween.setTransitionType(TransitionType.QUAD);
         tween.setEase(EaseType.EASE_OUT);
-        tween.tweenMethod(this::setRotation, rotation, rotation + screen.random.nextFloat(16, modifiers.size()+16), Scavenger.CONFIG.wheels.modifierRollTime+0.05d);
+        tween.tweenMethod(this::setRotation, rotation, rotation + screen.random.nextFloat(modifiers.size()/2, modifiers.size()+modifiers.size()/2), Scavenger.CONFIG.wheels.modifierRollTime+0.05d);
         tween.parallel().tweenRunnable(() -> {
             tween.kill();
             finishingTween.kill();

@@ -1,9 +1,11 @@
 package meow.binary.scavenger.client.screen;
 
 import meow.binary.scavenger.Scavenger;
+import meow.binary.scavenger.client.ClientScavengerData;
 import meow.binary.scavenger.client.RunHistory;
 import meow.binary.scavenger.client.RunRecord;
 import meow.binary.scavenger.client.TargetDisplayResolver;
+import meow.binary.scavenger.client.screen.widget.MobWheel;
 import meow.binary.scavenger.client.screen.widget.RunRecordWidget;
 import meow.binary.scavenger.data.ScavengerSavedData;
 import net.minecraft.client.Minecraft;
@@ -21,6 +23,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 public class RunHistoryScreen extends Screen {
@@ -67,20 +70,31 @@ public class RunHistoryScreen extends Screen {
         this.itemsFound = 0;
         this.itemsTotal = 0;
 
-        if (category == ScavengerSavedData.GameType.ITEM) {
-            Set<Identifier> uniqueItems = new HashSet<>();
-            for (RunRecord record : sorted) {
-                uniqueItems.add(record.itemId());
-            }
-            this.itemsFound = uniqueItems.size();
-
-            if (Minecraft.getInstance().level != null) {
-                try {
-                    this.itemsTotal = countRollableItems(uniqueItems);
-                } catch (Exception _) {
-                }
+        Set<Item> configuredItems = category == ScavengerSavedData.GameType.ITEM
+                ? configuredRollableItems()
+                : Set.of();
+        Set<Identifier> uniqueTargets = new HashSet<>();
+        for (RunRecord record : sorted) {
+            if (isEligibleTarget(category, record.itemId(), configuredItems)) {
+                uniqueTargets.add(record.itemId());
             }
         }
+        this.itemsFound = uniqueTargets.size();
+
+        this.itemsTotal = switch (category) {
+            case ITEM -> {
+                if (Minecraft.getInstance().level == null) {
+                    yield 0;
+                }
+                try {
+                    yield countRollableItems(configuredItems);
+                } catch (Exception exception) {
+                    yield 0;
+                }
+            }
+            case MOB -> countRollableMobs();
+            case ADVANCEMENT -> ClientScavengerData.advancementTotal;
+        };
 
         int total = sorted.size();
         if (total == 0) {
@@ -163,7 +177,12 @@ public class RunHistoryScreen extends Screen {
         guiGraphics.centeredText(this.font, this.title, this.width / 2, panelY + 10, 0xffffffff);
 
         if (itemsTotal > 0) {
-            guiGraphics.centeredText(this.font, Component.translatable("scavenger.items_found", itemsFound, itemsTotal), this.width / 2, panelY + panelHeight - 28, 0xffffffff);
+            Component progress = switch (category) {
+                case ITEM -> Component.translatable("scavenger.items_found", itemsFound, itemsTotal);
+                case MOB -> Component.translatable("scavenger.mobs_found", itemsFound, itemsTotal);
+                case ADVANCEMENT -> Component.translatable("scavenger.advancements_found", itemsFound, itemsTotal);
+            };
+            guiGraphics.centeredText(this.font, progress, this.width / 2, panelY + panelHeight - 28, 0xffffffff);
         }
 
         if (empty) {
@@ -208,24 +227,52 @@ public class RunHistoryScreen extends Screen {
         this.minecraft.execute(this::rebuildWidgets);
     }
 
-    private static int countRollableItems(Set<Identifier> foundItems) {
-        Set<Item> configuredItems;
+    private static Set<Item> configuredRollableItems() {
         if (Scavenger.CONFIG.gameplay.rollableItems == null) {
-            configuredItems = Set.of();
-        } else {
-            configuredItems = new HashSet<>(Scavenger.CONFIG.gameplay.rollableItems);
-            configuredItems.removeIf(i -> i == null || i == Items.AIR);
+            return Set.of();
         }
 
+        Set<Item> configuredItems = new HashSet<>(Scavenger.CONFIG.gameplay.rollableItems);
+        configuredItems.removeIf(item -> item == null || item == Items.AIR);
+        return configuredItems;
+    }
+
+    private static boolean isEligibleTarget(ScavengerSavedData.GameType category, Identifier targetId, Set<Item> configuredItems) {
+        return switch (category) {
+            case ITEM -> {
+                Optional<Item> item = BuiltInRegistries.ITEM.getOptional(targetId);
+                yield item.isPresent() && isRollableItem(item.get(), configuredItems);
+            }
+            case MOB -> BuiltInRegistries.ENTITY_TYPE.getOptional(targetId)
+                    .map(MobWheel::isRollableMob)
+                    .orElse(false);
+            case ADVANCEMENT -> Scavenger.CONFIG.gameplay.isAdvancementAllowed(targetId);
+        };
+    }
+
+    private static boolean isRollableItem(Item item, Set<Item> configuredItems) {
+        if (item == Items.AIR) {
+            return false;
+        }
+        if (Minecraft.getInstance().level != null && item.getDefaultInstance().is(Scavenger.UNROLLABLE_BY_DEFAULT)) {
+            return false;
+        }
+        if (configuredItems.isEmpty()) {
+            return true;
+        }
+        boolean isConfigured = configuredItems.contains(item);
+        return Scavenger.CONFIG.gameplay.rollableItemsIsBlacklist != isConfigured;
+    }
+
+    private static int countRollableItems(Set<Item> configuredItems) {
         return (int) BuiltInRegistries.ITEM.stream()
-                .filter(item -> item != Items.AIR)
-                .filter(item -> !item.getDefaultInstance().is(Scavenger.UNROLLABLE_BY_DEFAULT))
-                .filter(item -> {
-                    if (configuredItems.isEmpty()) return true;
-                    boolean isConfigured = configuredItems.contains(item);
-                    boolean poolAllows = Scavenger.CONFIG.gameplay.rollableItemsIsBlacklist != isConfigured;
-                    return poolAllows || foundItems.contains(BuiltInRegistries.ITEM.getKey(item));
-                })
+                .filter(item -> isRollableItem(item, configuredItems))
+                .count();
+    }
+
+    private static int countRollableMobs() {
+        return (int) BuiltInRegistries.ENTITY_TYPE.stream()
+                .filter(MobWheel::isRollableMob)
                 .count();
     }
 }
