@@ -150,7 +150,7 @@ public abstract class AbstractWheel extends AbstractWidget {
     }
 
     protected void finishSpin() {
-        Minecraft.getInstance().getSoundManager().play(Scavenger.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f, 1f));
+        Minecraft.getInstance().getSoundManager().play(Scavenger.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f, 0.25f));
         isDone = true;
         rolling = false;
         applySelection();

@@ -241,8 +241,8 @@ public class ScavengerWorldCreateScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-        super.extractRenderState(graphics, mouseX, mouseY, a);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
         Component debugInfo = switch (gameType) {
             case ITEM -> {
                 if (Scavenger.CONFIG.misc.displayDebugSelectedItem) {

@@ -441,7 +441,7 @@ public class VictoryScreen extends Screen {
         }
 
         this.spawnedConfetti = true;
-        this.minecraft.getSoundManager().play(Scavenger.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f, 1f));
+        this.minecraft.getSoundManager().play(Scavenger.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f, 0.25f));
         //spawnConfettiBurst();
     }
 

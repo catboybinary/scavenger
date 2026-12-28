@@ -382,7 +382,7 @@ public class MobWheel extends AbstractWheel {
     }
 
     private void spawnLidParticles() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f));
+        Minecraft.getInstance().getSoundManager().play(Scavenger.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f, 0.25f));
         this.upperLid = new LidUIParticle(winningBallU, 1, 60, 0, 0, UIParticle.Layer.SCREEN, 0);
         this.lowerInnerLid = new LidUIParticle(winningBallU, 2, 60, 0, 0, UIParticle.Layer.SCREEN, 0);
         this.lowerLid = new LidUIParticle(winningBallU, 3, 60, 0, 0, UIParticle.Layer.SCREEN, 0);
@@ -408,7 +408,7 @@ public class MobWheel extends AbstractWheel {
             );
             guiGraphics.pose().rotate(-revealProgress*3.1415926f*2);
             guiGraphics.pose().scale(revealProgress);
-            guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BIG_BALLS, -32, -32, winningBallU*64, 0, 64, 64, 256, 256);
+            guiGraphics.blit(GuiPipeline.TEXTURED, BIG_BALLS, -32, -32, winningBallU*64, 0, 64, 64, 256, 256);
         } else {
             ShatterColor textColor = new ShatterColor(1f,1f,1f,textFade);
             int argb = textColor.getARGB();
@@ -471,7 +471,7 @@ public class MobWheel extends AbstractWheel {
             this.winningBallU = ball.textureU;
         }
         if (!shouldRevealEntry()) {
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f));
+            Minecraft.getInstance().getSoundManager().play(Scavenger.forUI(SoundEvents.VAULT_OPEN_SHUTTER, 1f, 0.25f));
         }
 
         isDone = true;
@@ -687,7 +687,7 @@ public class MobWheel extends AbstractWheel {
             }
 
             float strength = Math.clamp(impactSpeed / 12f, 0f, 1f);
-            float volume = Mth.lerp(strength, 0.05f, 0.6f);
+            float volume = Mth.lerp(strength, 0.05f, 0.3f);
             float pitch = Mth.lerp(strength, 0.75f, 1.15f) * (0.97f + shakeRandom.nextFloat() * 0.06f);
 
             Minecraft.getInstance().getSoundManager().play(Scavenger.forUI(BALL_HIT, pitch, volume));
