@@ -145,7 +145,7 @@ public class ItemWheel extends AbstractWheel {
 
         if (shouldPlaySound) {
             shouldPlaySound = false;
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 2f, 1f));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 2f, 0.25f));
         }
 
 
