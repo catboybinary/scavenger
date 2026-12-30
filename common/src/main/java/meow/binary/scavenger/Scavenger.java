@@ -126,10 +126,7 @@ public final class Scavenger {
         int count = getItemCount(data.getModifierId());
 
         boolean hasWon = switch (data.getGameType()) {
-            case ITEM -> {
-                boolean hasItem = player.getInventory().countItem(data.getItem()) >= count;
-                yield hasItem && (!data.getModifierId().equals(Modifiers.FINALIST.getId()) || hasKilledDragon(player));
-            }
+            case ITEM -> player.getInventory().countItem(data.getItem()) >= count;
             case MOB -> player.getStats().getValue(Stats.ENTITY_KILLED, BuiltInRegistries.ENTITY_TYPE.getValue(data.getTargetId())) >= count;
             case ADVANCEMENT -> {
                 AdvancementHolder advancementHolder = level.getServer().getAdvancements().get(data.getTargetId());
@@ -139,7 +136,7 @@ public final class Scavenger {
 
                 yield player.getAdvancements().getOrStartProgress(advancementHolder).isDone();
             }
-        };
+        } && (!data.getModifierId().equals(Modifiers.FINALIST.getId()) || hasKilledDragon(player));
 
         if (!hasWon) {
             return;
