@@ -226,5 +226,6 @@ public class Config extends ShatterConfig {
         public boolean displayDebugSelectedAdvancement = false;
         @Comment("Displays the selected mob on the side of the screen")
         public boolean displayDebugSelectedMob = false;
+        public boolean displayJustTheMobBall = false;
     }
 }
