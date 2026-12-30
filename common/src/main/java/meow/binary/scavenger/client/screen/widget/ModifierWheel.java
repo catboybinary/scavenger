@@ -271,8 +271,17 @@ public class ModifierWheel extends AbstractWheel {
 
         //guiGraphics.hLine(this.getX(), this.getX()+this.width, this.getY() + 80, 0xffff0000);
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, MACHINE, this.getX(), this.getY(), 0, 0, this.width, this.height, this.width, this.height);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_LEFT, this.getX()+2, centerY-8, 0, 0, 21, 16, 21, 16);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_RIGHT, this.getX()+this.width-22-1, centerY-8, 0, 0, 21, 16, 21, 16);
+        float arrowTilt = getArrowTilt();
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(this.getX() + 9, centerY);
+        guiGraphics.pose().rotate(arrowTilt);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_LEFT, -7, -8, 0, 0, 21, 16, 21, 16);
+        guiGraphics.pose().popMatrix();
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(this.getX() + this.width - 8, centerY);
+        guiGraphics.pose().rotate(-arrowTilt);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_RIGHT, -15, -8, 0, 0, 21, 16, 21, 16);
+        guiGraphics.pose().popMatrix();
 
         Component title = Component.translatable("scavenger.modifier").withStyle(ChatFormatting.BOLD);
         guiGraphics.pose().pushMatrix();
@@ -331,6 +340,11 @@ public class ModifierWheel extends AbstractWheel {
     @Override
     protected Component getCurrentEntryName() {
         return Modifiers.getName(getCurrentModifier());
+    }
+
+    private float getArrowTilt() {
+        float segmentFraction = rotation - Mth.floor(rotation);
+        return (Math.max(0.65f, segmentFraction * (float) (Math.PI / 4d)) - 0.65f) * 2f;
     }
 
     private Identifier getCurrentModifier() {

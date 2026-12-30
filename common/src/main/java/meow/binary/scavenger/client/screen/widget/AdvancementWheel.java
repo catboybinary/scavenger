@@ -216,8 +216,17 @@ public class AdvancementWheel extends AbstractWheel {
         guiGraphics.fillGradient(innerX, innerY, innerX + INNER_WIDTH, innerY + 20, 0xaa533d31, 0x0);
         guiGraphics.fillGradient(innerX, innerY + INNER_HEIGHT - 20, innerX + INNER_WIDTH, innerY + INNER_HEIGHT, 0x0, 0xaa533d31);
         guiGraphics.blit(RenderPipelines.GUI_TEXTURED, MACHINE, this.getX(), this.getY(), 0, 0, this.width, this.height, this.width, this.height);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_LEFT, this.getX() + 2, centerY - 8, 0, 0, 21, 16, 21, 16);
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_RIGHT, this.getX() + this.width - 23, centerY - 8, 0, 0, 21, 16, 21, 16);
+        float arrowTilt = getArrowTilt();
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(this.getX()+10, centerY-2);
+        guiGraphics.pose().rotate(arrowTilt);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_LEFT, -7, -8, 0, 0, 21, 16, 21, 16);
+        guiGraphics.pose().popMatrix();
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(this.getX() + this.width-9, centerY-2);
+        guiGraphics.pose().rotate(-arrowTilt);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, ARROW_RIGHT, -15, -8, 0, 0, 21, 16, 21, 16);
+        guiGraphics.pose().popMatrix();
 
         Component title = Component.translatable("scavenger.advancement").withStyle(ChatFormatting.BOLD);
         guiGraphics.pose().pushMatrix();
@@ -349,6 +358,11 @@ public class AdvancementWheel extends AbstractWheel {
         }
 
         return advancementList.get(Math.floorMod(-lastSegment, advancementList.size()));
+    }
+
+    private float getArrowTilt() {
+        float segmentFraction = rotation - Mth.floor(rotation);
+        return (Math.max(0.65f, segmentFraction * (float) (Math.PI / 4d)) - 0.65f) * 2f;
     }
 
     @Override
