@@ -418,33 +418,36 @@ public class MobWheel extends AbstractWheel {
             if (this.lowerInnerLid != null) {
                 lowerInnerLid.render(guiGraphics, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
             }
-            guiGraphics.pose().pushMatrix();
-            guiGraphics.pose().scale(revealProgress * 2.5f);
-            guiGraphics.item(stack, -8, -8);
-            guiGraphics.pose().popMatrix();
+            if (!CONFIG.misc.displayJustTheMobBall) {
+                guiGraphics.pose().pushMatrix();
+                guiGraphics.pose().scale(revealProgress * 2.5f);
+                guiGraphics.item(stack, -8, -8);
+                guiGraphics.pose().popMatrix();
+            }
             if (this.lowerLid != null) {
                 lowerLid.render(guiGraphics, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
             }
             if (this.upperLid != null) {
                 upperLid.render(guiGraphics, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true));
             }
-
-            guiGraphics.pose().scale(revealProgress * 2.5f);
-            Component name = getCurrentEntryName();
-            List<FormattedCharSequence> list = font.split(name, 192 / 2);
-            guiGraphics.pose().scale(0.5f);
-            int y = 20;
-            for (FormattedCharSequence sequence : list) {
-                guiGraphics.text(font, sequence, -font.width(sequence) / 2, y, argb, true);
-                y += 10;
-            }
-            Component description = getCurrentEntryDescription();
-            if (description != null && !description.getString().isEmpty()) {
-                guiGraphics.pose().scale(0.66f);
-                y = (int) (y * 1.5f) + 4;
-                for (FormattedCharSequence sequence : font.split(description, 192)) {
+            if (!CONFIG.misc.displayJustTheMobBall) {
+                guiGraphics.pose().scale(revealProgress * 2.5f);
+                Component name = getCurrentEntryName();
+                List<FormattedCharSequence> list = font.split(name, 192 / 2);
+                guiGraphics.pose().scale(0.5f);
+                int y = 20;
+                for (FormattedCharSequence sequence : list) {
                     guiGraphics.text(font, sequence, -font.width(sequence) / 2, y, argb, true);
-                    y += 9;
+                    y += 10;
+                }
+                Component description = getCurrentEntryDescription();
+                if (description != null && !description.getString().isEmpty()) {
+                    guiGraphics.pose().scale(0.66f);
+                    y = (int) (y * 1.5f) + 4;
+                    for (FormattedCharSequence sequence : font.split(description, 192)) {
+                        guiGraphics.text(font, sequence, -font.width(sequence) / 2, y, argb, true);
+                        y += 9;
+                    }
                 }
             }
         }
