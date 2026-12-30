@@ -6,9 +6,11 @@ import it.hurts.shatterbyte.shatterlib.client.animation.easing.TransitionType;
 import it.hurts.shatterbyte.shatterlib.client.particle.UIParticle;
 import it.hurts.shatterbyte.shatterlib.util.ShatterColor;
 import meow.binary.scavenger.Scavenger;
+import meow.binary.scavenger.client.RunHistory;
 import meow.binary.scavenger.client.particle.StarUIParticle;
 import meow.binary.scavenger.client.screen.ScavengerWorldCreateScreen;
 import meow.binary.scavenger.data.AdvancementEntry;
+import meow.binary.scavenger.data.ScavengerSavedData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
@@ -30,6 +32,7 @@ import org.joml.Vector2f;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import static meow.binary.scavenger.Scavenger.CONFIG;
 
@@ -63,9 +66,13 @@ public class AdvancementWheel extends AbstractWheel {
 
     private void refreshAdvancements() {
         List<AdvancementEntry> candidates = new ArrayList<>();
+        Set<Identifier> completedAdvancements = CONFIG.gameplay.removeAdvancementAfterWin
+                ? RunHistory.getCompletedTargets(ScavengerSavedData.GameType.ADVANCEMENT)
+                : Set.of();
 
         for (AdvancementHolder holder : screen.getAvailableAdvancements()) {
-            if (!CONFIG.gameplay.isAdvancementAllowed(holder.id())) {
+            if (!CONFIG.gameplay.isAdvancementAllowed(holder.id())
+                    || completedAdvancements.contains(holder.id())) {
                 continue;
             }
 

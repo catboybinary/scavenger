@@ -162,13 +162,13 @@ public class Config extends ShatterConfig {
             add(Identifier.fromNamespaceAndPath(Scavenger.MOD_ID, "none"));
         }};
 
-        @Comment("Removes items from the pool after winning by adding or removing them from the rollableItems list")
+        @Comment("Excludes items that have already been completed in run history from future item wheels")
         public boolean removeItemAfterWin = true;
 
-        @Comment("Removes mobs from the pool after winning by adding or removing them from the rollableMobs list")
+        @Comment("Excludes mobs that have already been completed in run history from future mob wheels")
         public boolean removeMobAfterWin = true;
 
-        @Comment("Removes advancements from the pool after winning by adding or removing them from the rollableAdvancements list")
+        @Comment("Excludes advancements that have already been completed in run history from future advancement wheels")
         public boolean removeAdvancementAfterWin = true;
 
         @Comment("Skips the modifier wheel and creates the world immediately with no modifier")

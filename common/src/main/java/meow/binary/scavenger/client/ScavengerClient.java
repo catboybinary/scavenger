@@ -3,7 +3,6 @@ package meow.binary.scavenger.client;
 import it.hurts.shatterbyte.shatterlib.module.network.ShatterLibNetwork;
 import it.hurts.shatterbyte.shatterlib.util.RenderUtils;
 import it.hurts.shatterbyte.shatterlib.util.ShatterColor;
-import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.client.screen.VictoryScreen;
 import meow.binary.scavenger.data.ScavengerSavedData;
 import meow.binary.scavenger.data.modifier.ModifierState;
@@ -60,53 +59,6 @@ public final class ScavengerClient {
             }
 
             Minecraft.getInstance().gui.setScreen(new VictoryScreen());
-
-            switch (ClientScavengerData.gameType) {
-                case ITEM -> {
-                    if (!CONFIG.gameplay.removeItemAfterWin) {
-                        return;
-                    }
-                    if (CONFIG.gameplay.rollableItemsIsBlacklist) {
-                        if (!CONFIG.gameplay.rollableItems.contains(ClientScavengerData.item)) {
-                            CONFIG.gameplay.rollableItems.add(ClientScavengerData.item);
-                            Scavenger.saveConfig();
-                        }
-                    } else {
-                        CONFIG.gameplay.rollableItems.remove(ClientScavengerData.item);
-                        Scavenger.saveConfig();
-                    }
-                }
-                case MOB -> {
-                    if (!CONFIG.gameplay.removeMobAfterWin) {
-                        return;
-                    }
-                    Identifier mobId = ClientScavengerData.getTargetId();
-                    if (CONFIG.gameplay.rollableMobsIsBlacklist) {
-                        if (!CONFIG.gameplay.rollableMobs.contains(mobId)) {
-                            CONFIG.gameplay.rollableMobs.add(mobId);
-                            Scavenger.saveConfig();
-                        }
-                    } else {
-                        CONFIG.gameplay.rollableMobs.remove(mobId);
-                        Scavenger.saveConfig();
-                    }
-                }
-                case ADVANCEMENT -> {
-                    if (!CONFIG.gameplay.removeAdvancementAfterWin) {
-                        return;
-                    }
-                    Identifier advancementId = ClientScavengerData.getTargetId();
-                    if (CONFIG.gameplay.rollableAdvancementsIsBlacklist) {
-                        if (!CONFIG.gameplay.rollableAdvancements.contains(advancementId)) {
-                            CONFIG.gameplay.rollableAdvancements.add(advancementId);
-                            Scavenger.saveConfig();
-                        }
-                    } else {
-                        CONFIG.gameplay.rollableAdvancements.remove(advancementId);
-                        Scavenger.saveConfig();
-                    }
-                }
-            }
         });
 
         ShatterLibNetwork.registerS2CReceiver(SyncRunRecordPacket.TYPE, SyncRunRecordPacket.STREAM_CODEC, packet -> {
