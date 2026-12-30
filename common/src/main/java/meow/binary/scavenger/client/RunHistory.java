@@ -11,6 +11,7 @@ import it.hurts.shatterbyte.shatterlib.platform.ShatterLibServices;
 import meow.binary.scavenger.Scavenger;
 import meow.binary.scavenger.data.ScavengerSavedData;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 
@@ -22,10 +23,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.Set;
 
 public class RunHistory {
     private static final String FILE_NAME = "scavenger_runs.json";
@@ -66,6 +69,16 @@ public class RunHistory {
         }
 
         return merged;
+    }
+
+    public static Set<Identifier> getCompletedTargets(ScavengerSavedData.GameType gameType) {
+        Set<Identifier> targets = new HashSet<>();
+        for (RunRecord record : scanAndMerge()) {
+            if (record.gameType() == gameType) {
+                targets.add(record.itemId());
+            }
+        }
+        return targets;
     }
 
     private static void scanWorlds(LinkedHashMap<String, RunRecord> byLevelId, List<String> deletedSigs) {

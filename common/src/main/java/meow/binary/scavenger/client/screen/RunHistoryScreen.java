@@ -15,6 +15,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
@@ -23,7 +24,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 public class RunHistoryScreen extends Screen {
@@ -75,10 +75,9 @@ public class RunHistoryScreen extends Screen {
                 : Set.of();
         Set<Identifier> uniqueTargets = new HashSet<>();
         for (RunRecord record : sorted) {
-            if (isEligibleTarget(category, record.itemId(), configuredItems)) {
-                uniqueTargets.add(record.itemId());
-            }
+            uniqueTargets.add(record.itemId());
         }
+
         this.itemsFound = uniqueTargets.size();
 
         this.itemsTotal = switch (category) {
@@ -87,13 +86,13 @@ public class RunHistoryScreen extends Screen {
                     yield 0;
                 }
                 try {
-                    yield countRollableItems(configuredItems);
+                    yield countRollableItems(configuredItems, uniqueTargets);
                 } catch (Exception exception) {
                     yield 0;
                 }
             }
-            case MOB -> countRollableMobs();
-            case ADVANCEMENT -> ClientScavengerData.advancementTotal;
+            case MOB -> countRollableMobs(uniqueTargets);
+            case ADVANCEMENT -> countRollableAdvancements(uniqueTargets);
         };
 
         int total = sorted.size();
@@ -237,24 +236,15 @@ public class RunHistoryScreen extends Screen {
         return configuredItems;
     }
 
-    private static boolean isEligibleTarget(ScavengerSavedData.GameType category, Identifier targetId, Set<Item> configuredItems) {
-        return switch (category) {
-            case ITEM -> {
-                Optional<Item> item = BuiltInRegistries.ITEM.getOptional(targetId);
-                yield item.isPresent() && isRollableItem(item.get(), configuredItems);
-            }
-            case MOB -> BuiltInRegistries.ENTITY_TYPE.getOptional(targetId)
-                    .map(MobWheel::isRollableMob)
-                    .orElse(false);
-            case ADVANCEMENT -> Scavenger.CONFIG.gameplay.isAdvancementAllowed(targetId);
-        };
-    }
-
-    private static boolean isRollableItem(Item item, Set<Item> configuredItems) {
+    private static boolean isBaseRollableItem(Item item) {
         if (item == Items.AIR) {
             return false;
         }
-        if (Minecraft.getInstance().level != null && item.getDefaultInstance().is(Scavenger.UNROLLABLE_BY_DEFAULT)) {
+        return Minecraft.getInstance().level == null || !item.getDefaultInstance().is(Scavenger.UNROLLABLE_BY_DEFAULT);
+    }
+
+    private static boolean isRollableItem(Item item, Set<Item> configuredItems) {
+        if (!isBaseRollableItem(item)) {
             return false;
         }
         if (configuredItems.isEmpty()) {
@@ -264,15 +254,27 @@ public class RunHistoryScreen extends Screen {
         return Scavenger.CONFIG.gameplay.rollableItemsIsBlacklist != isConfigured;
     }
 
-    private static int countRollableItems(Set<Item> configuredItems) {
+    private static int countRollableItems(Set<Item> configuredItems, Set<Identifier> foundTargets) {
         return (int) BuiltInRegistries.ITEM.stream()
-                .filter(item -> isRollableItem(item, configuredItems))
+                .filter(item -> isRollableItem(item, configuredItems)
+                        || (isBaseRollableItem(item) && foundTargets.contains(BuiltInRegistries.ITEM.getKey(item))))
                 .count();
     }
 
-    private static int countRollableMobs() {
+    private static int countRollableMobs(Set<Identifier> foundTargets) {
         return (int) BuiltInRegistries.ENTITY_TYPE.stream()
-                .filter(MobWheel::isRollableMob)
+                .filter(entityType -> MobWheel.isRollableMob(entityType)
+                        || foundTargets.contains(EntityType.getKey(entityType)))
                 .count();
+    }
+
+    private static int countRollableAdvancements(Set<Identifier> foundTargets) {
+        int total = ClientScavengerData.advancementTotal;
+        for (Identifier id : foundTargets) {
+            if (!Scavenger.CONFIG.gameplay.isAdvancementAllowed(id)) {
+                total++;
+            }
+        }
+        return total;
     }
 }

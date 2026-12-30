@@ -10,8 +10,10 @@ import it.hurts.shatterbyte.shatterlib.client.particle.UIParticle;
 import it.hurts.shatterbyte.shatterlib.util.AnimationUtils;
 import it.hurts.shatterbyte.shatterlib.util.ShatterColor;
 import meow.binary.scavenger.Scavenger;
+import meow.binary.scavenger.client.RunHistory;
 import meow.binary.scavenger.client.particle.StarUIParticle;
 import meow.binary.scavenger.client.screen.ScavengerWorldCreateScreen;
+import meow.binary.scavenger.data.ScavengerSavedData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
@@ -67,6 +69,10 @@ public class ItemWheel extends AbstractWheel {
             configuredItems.removeIf(i -> i == null || i == Items.AIR);
         }
 
+        Set<Identifier> completedItems = CONFIG.gameplay.removeItemAfterWin
+                ? RunHistory.getCompletedTargets(ScavengerSavedData.GameType.ITEM)
+                : Set.of();
+
         List<Item> allItems = BuiltInRegistries.ITEM.stream()
                 .filter(item -> item != Items.AIR)
                 .filter(item -> !isDefaultExcludedItem(item))
@@ -78,12 +84,14 @@ public class ItemWheel extends AbstractWheel {
                     boolean isConfigured = configuredItems.contains(item);
                     return Scavenger.CONFIG.gameplay.rollableItemsIsBlacklist != isConfigured;
                 })
+                .filter(item -> !completedItems.contains(BuiltInRegistries.ITEM.getKey(item)))
                 .collect(Collectors.toList());
 
         if (allItems.isEmpty()) {
             allItems = BuiltInRegistries.ITEM.stream()
                     .filter(item -> item != Items.AIR)
                     .filter(item -> !isDefaultExcludedItem(item))
+                    .filter(item -> !completedItems.contains(BuiltInRegistries.ITEM.getKey(item)))
                     .collect(Collectors.toList());
         }
 

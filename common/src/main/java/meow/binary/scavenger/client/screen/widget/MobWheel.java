@@ -6,8 +6,10 @@ import it.hurts.shatterbyte.shatterlib.client.animation.easing.TransitionType;
 import it.hurts.shatterbyte.shatterlib.client.particle.UIParticle;
 import it.hurts.shatterbyte.shatterlib.util.ShatterColor;
 import meow.binary.scavenger.Scavenger;
+import meow.binary.scavenger.client.RunHistory;
 import meow.binary.scavenger.client.particle.LidUIParticle;
 import meow.binary.scavenger.client.screen.ScavengerWorldCreateScreen;
+import meow.binary.scavenger.data.ScavengerSavedData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -33,6 +35,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 import static meow.binary.scavenger.Scavenger.CONFIG;
 
@@ -107,9 +110,12 @@ public class MobWheel extends AbstractWheel {
         }
 
         List<EntityType<?>> candidates = new ArrayList<>();
+        Set<Identifier> completedMobs = CONFIG.gameplay.removeMobAfterWin
+                ? RunHistory.getCompletedTargets(ScavengerSavedData.GameType.MOB)
+                : Set.of();
 
         for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
-            if (isRollableMob(type)) {
+            if (isRollableMob(type) && !completedMobs.contains(EntityType.getKey(type))) {
                 candidates.add(type);
             }
         }

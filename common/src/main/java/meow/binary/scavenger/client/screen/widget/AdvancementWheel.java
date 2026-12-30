@@ -6,9 +6,11 @@ import it.hurts.shatterbyte.shatterlib.client.animation.easing.TransitionType;
 import it.hurts.shatterbyte.shatterlib.client.particle.UIParticle;
 import it.hurts.shatterbyte.shatterlib.util.ShatterColor;
 import meow.binary.scavenger.Scavenger;
+import meow.binary.scavenger.client.RunHistory;
 import meow.binary.scavenger.client.particle.StarUIParticle;
 import meow.binary.scavenger.client.screen.ScavengerWorldCreateScreen;
 import meow.binary.scavenger.data.AdvancementEntry;
+import meow.binary.scavenger.data.ScavengerSavedData;
 import net.minecraft.ChatFormatting;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
@@ -31,6 +33,7 @@ import org.joml.Vector2f;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 import static meow.binary.scavenger.Scavenger.CONFIG;
 
@@ -64,9 +67,13 @@ public class AdvancementWheel extends AbstractWheel {
 
     private void refreshAdvancements() {
         List<AdvancementEntry> candidates = new ArrayList<>();
+        Set<Identifier> completedAdvancements = CONFIG.gameplay.removeAdvancementAfterWin
+                ? RunHistory.getCompletedTargets(ScavengerSavedData.GameType.ADVANCEMENT)
+                : Set.of();
 
         for (AdvancementHolder holder : screen.getAvailableAdvancements()) {
-            if (!CONFIG.gameplay.isAdvancementAllowed(holder.id())) {
+            if (!CONFIG.gameplay.isAdvancementAllowed(holder.id())
+                    || completedAdvancements.contains(holder.id())) {
                 continue;
             }
 
@@ -210,8 +217,17 @@ public class AdvancementWheel extends AbstractWheel {
         guiGraphics.fillGradient(innerX, innerY, innerX + INNER_WIDTH, innerY + 20, 0xaa533d31, 0x0);
         guiGraphics.fillGradient(innerX, innerY + INNER_HEIGHT - 20, innerX + INNER_WIDTH, innerY + INNER_HEIGHT, 0x0, 0xaa533d31);
         guiGraphics.blit(GuiPipeline.TEXTURED, MACHINE, this.getX(), this.getY(), 0, 0, this.width, this.height, this.width, this.height);
-        guiGraphics.blit(GuiPipeline.TEXTURED, ARROW_LEFT, this.getX() + 2, centerY - 8, 0, 0, 21, 16, 21, 16);
-        guiGraphics.blit(GuiPipeline.TEXTURED, ARROW_RIGHT, this.getX() + this.width - 23, centerY - 8, 0, 0, 21, 16, 21, 16);
+        float arrowTilt = getArrowTilt();
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(this.getX()+10, centerY-2);
+        guiGraphics.pose().rotate(arrowTilt);
+        guiGraphics.blit(GuiPipeline.TEXTURED, ARROW_LEFT, -7, -8, 0, 0, 21, 16, 21, 16);
+        guiGraphics.pose().popMatrix();
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(this.getX() + this.width-9, centerY-2);
+        guiGraphics.pose().rotate(-arrowTilt);
+        guiGraphics.blit(GuiPipeline.TEXTURED, ARROW_RIGHT, -15, -8, 0, 0, 21, 16, 21, 16);
+        guiGraphics.pose().popMatrix();
 
         Component title = Component.translatable("scavenger.advancement").withStyle(ChatFormatting.BOLD);
         guiGraphics.pose().pushMatrix();
@@ -343,6 +359,11 @@ public class AdvancementWheel extends AbstractWheel {
         }
 
         return advancementList.get(Math.floorMod(-lastSegment, advancementList.size()));
+    }
+
+    private float getArrowTilt() {
+        float segmentFraction = rotation - Mth.floor(rotation);
+        return (Math.max(0.65f, segmentFraction * (float) (Math.PI / 4d)) - 0.65f) * 2f;
     }
 
     @Override
