@@ -472,7 +472,7 @@ public class ScavengerWorldCreateScreen extends Screen {
     }
 
     private void applyLastWorldSeed() {
-        OptionalLong seed = getLastWorldSeed(this.minecraft);
+        OptionalLong seed = getLastWorldSeed(this.minecraft, this.gameType);
         if (seed.isPresent()) {
             WorldCreationUiState uiState = this.createWorldScreen.getUiState();
             uiState.setSeed(Long.toString(seed.getAsLong()));
@@ -486,32 +486,37 @@ public class ScavengerWorldCreateScreen extends Screen {
         preset.ifPresent(holder -> uiState.setWorldType(new WorldCreationUiState.WorldTypeEntry(holder)));
     }
 
-    private static OptionalLong getLastWorldSeed(Minecraft minecraft) {
+    private static OptionalLong getLastWorldSeed(Minecraft minecraft, ScavengerSavedData.GameType gameType) {
         LevelStorageSource levelSource = minecraft.getLevelSource();
         try {
             List<LevelSummary> summaries = levelSource.loadLevelSummaries(levelSource.findLevelCandidates()).join();
             Optional<LevelSummary> lastWorld = summaries.stream()
+                    .filter(summary -> readWorldGameType(levelSource.getLevelPath(summary.getLevelId()))
+                            .filter(type -> type == gameType)
+                            .isPresent())
                     .max(Comparator.comparingLong(LevelSummary::getLastPlayed));
 
-            if (lastWorld.isEmpty()) {
-                return getLastWorldSeedFromSaveFolder(levelSource.getBaseDir());
-            }
-
-            Path levelDataPath = levelSource.getLevelPath(lastWorld.get().getLevelId()).resolve(LevelResource.DATA.id()).resolve("minecraft/world_gen_settings.dat");
-            OptionalLong seed = WorldSeedReader.readSeed(levelDataPath);
-            if (seed.isPresent()) {
-                return seed;
+            if (lastWorld.isPresent()) {
+                Path levelDataPath = levelSource.getLevelPath(lastWorld.get().getLevelId()).resolve(LevelResource.DATA.id()).resolve("minecraft/world_gen_settings.dat");
+                OptionalLong seed = WorldSeedReader.readSeed(levelDataPath);
+                if (seed.isPresent()) {
+                    return seed;
+                }
             }
         } catch (Exception ignored) {
-            return getLastWorldSeedFromSaveFolder(levelSource.getBaseDir());
+            return getLastWorldSeedFromSaveFolder(levelSource.getBaseDir(), gameType);
         }
 
-        return getLastWorldSeedFromSaveFolder(levelSource.getBaseDir());
+        return getLastWorldSeedFromSaveFolder(levelSource.getBaseDir(), gameType);
     }
 
-    private static OptionalLong getLastWorldSeedFromSaveFolder(Path savesFolder) {
+    private static OptionalLong getLastWorldSeedFromSaveFolder(Path savesFolder, ScavengerSavedData.GameType gameType) {
         try (var paths = Files.list(savesFolder)) {
             Optional<Path> latestSeedFile = paths
+                    .filter(Files::isDirectory)
+                    .filter(path -> readWorldGameType(path)
+                            .filter(type -> type == gameType)
+                            .isPresent())
                     .map(path -> path.resolve(LevelResource.DATA.id()).resolve("minecraft/world_gen_settings.dat"))
                     .filter(Files::isRegularFile)
                     .max(Comparator.comparingLong(ScavengerWorldCreateScreen::getLastModifiedTime));
@@ -524,6 +529,16 @@ public class ScavengerWorldCreateScreen extends Screen {
         } catch (Exception ignored) {
             return OptionalLong.empty();
         }
+    }
+
+    private static Optional<ScavengerSavedData.GameType> readWorldGameType(Path worldPath) {
+        Path dataDir = worldPath.resolve(LevelResource.DATA.id());
+        Optional<ScavengerSavedData> data = ScavengerSavedData.readFromDisk(
+                dataDir.resolve(Scavenger.MOD_ID).resolve("scavenger_data.dat"));
+        if (data.isEmpty()) {
+            data = ScavengerSavedData.readFromDisk(dataDir.resolve("scavenger_data.dat"));
+        }
+        return data.map(ScavengerSavedData::getGameType);
     }
 
     private static long getLastModifiedTime(Path path) {
